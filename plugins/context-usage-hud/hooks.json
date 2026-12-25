@@ -1,0 +1,25 @@
+{
+  "context-usage-hud-tracker": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "scripts\\run-hook.cmd",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "scripts\\run-hook.cmd",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "scripts\\run-hook.cmd",
+        "timeout": 5
+      }
+    ]
+  }
+}

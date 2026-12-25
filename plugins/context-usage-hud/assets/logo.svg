@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#36282a"/>
+      <stop offset="100%" stop-color="#22191b"/>
+    </linearGradient>
+    <linearGradient id="ctxRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#c084fc"/>
+    </linearGradient>
+    <linearGradient id="quotaRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f09bb0"/>
+      <stop offset="100%" stop-color="#f2c68a"/>
+    </linearGradient>
+    <linearGradient id="borderGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f2c4cf" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <!-- 10% safe margin rounded capsule frame -->
+  <rect x="12" y="12" width="104" height="104" rx="28" fill="url(#bgGrad)" stroke="url(#borderGlow)" stroke-width="2.5"/>
+  <!-- Left ring: Context Window -->
+  <circle cx="44" cy="64" r="19" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="5.5"/>
+  <circle cx="44" cy="64" r="19" fill="none" stroke="url(#ctxRing)" stroke-width="5.5" stroke-linecap="round"
+          stroke-dasharray="84 120" transform="rotate(-90 44 64)"/>
+  <circle cx="44" cy="64" r="5" fill="url(#ctxRing)"/>
+  <!-- Subtle divider -->
+  <line x1="64" y1="36" x2="64" y2="92" stroke="#f2c4cf" stroke-opacity="0.2" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Right ring: 5h / 7d Quota -->
+  <circle cx="84" cy="64" r="19" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="5.5"/>
+  <circle cx="84" cy="64" r="19" fill="none" stroke="url(#quotaRing)" stroke-width="5.5" stroke-linecap="round"
+          stroke-dasharray="92 120" transform="rotate(-90 84 64)"/>
+  <!-- Sparkle core -->
+  <path d="M84 56 L86.2 61.8 L92 64 L86.2 66.2 L84 72 L81.8 66.2 L76 64 L81.8 61.8 Z" fill="url(#quotaRing)"/>
+</svg>

@@ -1,0 +1,7 @@
+{
+  "name": "gemini-quota-buddy-sidecar",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Quota-only backend sidecar for Gemini Quota Buddy"
+}

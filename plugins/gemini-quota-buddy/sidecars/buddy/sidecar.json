@@ -1,0 +1,7 @@
+{
+  "command": "node",
+  "args": ["server.mjs"],
+  "restart_policy": "always",
+  "display_name": "Gemini Quota Buddy",
+  "description": "Adorable Gemini catgirl desktop companion perched on your Antigravity composer showing complete 5H/7D model quota progress bars."
+}

@@ -1,0 +1,7 @@
+{
+  "command": "node",
+  "args": ["server.mjs"],
+  "restart_policy": "always",
+  "display_name": "Context & Usage HUD",
+  "description": "Local telemetry aggregator and floating top-bar glass HUD launcher for live conversation context occupancy and 5h/7d model usage."
+}

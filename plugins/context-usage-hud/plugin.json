@@ -1,0 +1,12 @@
+{
+  "name": "context-usage-hud",
+  "displayName": "Context & Usage HUD",
+  "version": "1.0.0",
+  "description": "Floating top-bar glass HUD for Antigravity showing live conversation context window usage, cache hit rate, and clickable 5h/7d model usage telemetry.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Show my current conversation context usage and 5h/7d model usage summary",
+    "Check which models consumed the most tokens over the last 7 days",
+    "Help me set up agy CLI so Context & Usage HUD displays official quota percentages"
+  ]
+}

@@ -1,0 +1,19 @@
+# Compiled binaries (built cleanly from source via install-all.ps1 / build-and-install.ps1)
+*.exe
+*.dll
+*.pdb
+*.obj
+*.o
+
+# Runtime / temporary / scratch files
+*.tmp
+*.log
+scratch/
+node_modules/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

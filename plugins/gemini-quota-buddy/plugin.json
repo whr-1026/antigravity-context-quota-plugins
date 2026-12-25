@@ -1,0 +1,12 @@
+{
+  "name": "gemini-quota-buddy",
+  "displayName": "Gemini Quota Buddy",
+  "version": "1.0.0",
+  "description": "Adorable Gemini catgirl (Gemini-chan chibi) desktop companion perched on your Antigravity chat composer showing complete 5H/7D official model quota progress bars and reset countdowns.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Show my complete 5H and 7D model quota remaining across Gemini and Claude pools",
+    "Check how much quota I have left before the next reset",
+    "Refresh Gemini Quota Buddy official quota data"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "context-usage-hud-sidecar",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Local telemetry sidecar for Context & Usage HUD"
+}

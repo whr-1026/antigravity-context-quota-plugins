@@ -36,23 +36,34 @@ function workspaceNameFromUri(uri) {
   }
 }
 
+const HOME_TITLES = new Set([
+  'antigravity',
+  'new conversation',
+  'new chat',
+  '新建对话',
+  '新对话',
+  'home',
+  'welcome',
+]);
+
 export function parseAntigravityWindowTitle(rawTitle) {
   const s = String(rawTitle || '').trim();
-  if (!s) return { raw: '', convTitle: '', projectName: '' };
+  if (!s) return { raw: '', convTitle: '', projectName: '', isHome: false };
   // Strip trailing " - Antigravity" (or " — Antigravity")
   const stripped = s.replace(/\s+[-—]\s+Antigravity$/i, '').trim();
-  if (!stripped || stripped.toLowerCase() === 'antigravity') {
-    return { raw: s, convTitle: '', projectName: '' };
+  if (!stripped || HOME_TITLES.has(stripped.toLowerCase())) {
+    return { raw: s, convTitle: '', projectName: '', isHome: true };
   }
   const idx = stripped.lastIndexOf(' - ');
   if (idx > 0) {
-    return {
-      raw: s,
-      convTitle: stripped.slice(0, idx).trim(),
-      projectName: stripped.slice(idx + 3).trim(),
-    };
+    const conv = stripped.slice(0, idx).trim();
+    const proj = stripped.slice(idx + 3).trim();
+    if (HOME_TITLES.has(conv.toLowerCase())) {
+      return { raw: s, convTitle: '', projectName: proj, isHome: true };
+    }
+    return { raw: s, convTitle: conv, projectName: proj, isHome: false };
   }
-  return { raw: s, convTitle: stripped, projectName: '' };
+  return { raw: s, convTitle: stripped, projectName: '', isHome: false };
 }
 
 function normalizeMatch(s) {
@@ -71,6 +82,8 @@ export class ConversationResolver {
 
     this.activeHookPath = join(homedir(), '.gemini', 'antigravity', 'sidecar_data', 'context-usage-hud', 'active_conversation.json');
     this.activeHookCache = { mtimeMs: 0, data: null };
+    this.wasHomeScreen = false;
+    this.homeEnteredAtMs = 0;
   }
 
   readActiveHook() {
@@ -238,11 +251,14 @@ export class ConversationResolver {
       }
     }
 
-    // 2. Match exact or prefix conversation title from Windows OS window title ("软微11 - kaoyan29 - Antigravity")
+    // 2. Match exact or prefix conversation title from Windows OS window title ("<Title> - <Project> - Antigravity")
     if (parsedWin.convTitle) {
       const target = normalizeMatch(parsedWin.convTitle);
       const exact = pool.find((e) => normalizeMatch(e.title) === target);
-      if (exact) return { active: exact, matchSource: 'window_title_exact' };
+      if (exact) {
+        this.wasHomeScreen = false;
+        return { active: exact, matchSource: 'window_title_exact' };
+      }
 
       // Prefix / substring match (handles truncated titles with "...")
       const cleanTarget = target.replace(/\.{2,}$|…$/, '').trim();
@@ -251,9 +267,36 @@ export class ConversationResolver {
           const t = normalizeMatch(e.title);
           return t.startsWith(cleanTarget) || cleanTarget.startsWith(t);
         });
-        if (partial) return { active: partial, matchSource: 'window_title_prefix' };
+        if (partial) {
+          this.wasHomeScreen = false;
+          return { active: partial, matchSource: 'window_title_prefix' };
+        }
       }
     }
+
+    // 2.5. Detect empty Home / "+ New Conversation" screen so HUD resets cleanly to 0% · 0
+    // (Covers bare "Antigravity", "New conversation - Antigravity", or bare "<WorkspaceName> - Antigravity" with no chat title)
+    const isWorkspaceOnlyTitle =
+      !parsedWin.isHome &&
+      !parsedWin.projectName &&
+      Boolean(parsedWin.convTitle) &&
+      pool.some((e) => e.workspaceName && normalizeMatch(e.workspaceName) === normalizeMatch(parsedWin.convTitle));
+
+    const onHomeScreen = Boolean(parsedWin.raw) && (parsedWin.isHome || isWorkspaceOnlyTitle);
+    if (onHomeScreen) {
+      if (!this.wasHomeScreen) {
+        this.wasHomeScreen = true;
+        this.homeEnteredAtMs = Date.now();
+      }
+      // Allow a brand-new conversation started AFTER entering the home screen (before Antigravity assigns a title)
+      const freshHook = this.readActiveHook();
+      if (freshHook && freshHook.conversationId && Number(freshHook.updatedAt) > this.homeEnteredAtMs) {
+        const hookEntry = pool.find((e) => e.id === freshHook.conversationId);
+        if (hookEntry) return { active: hookEntry, matchSource: 'hook_new_chat' };
+      }
+      return { active: null, matchSource: 'new_chat' };
+    }
+    this.wasHomeScreen = false;
 
     // 3. Match active hook signal if recent or workspace matches window project name
     const hook = this.readActiveHook();

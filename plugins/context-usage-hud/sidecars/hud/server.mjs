@@ -61,7 +61,8 @@ function buildSnapshot(windowTitle) {
     config: configStore.get(),
     activeConversation: {
       ...activeSummary,
-      title: active ? active.title : '等待活跃对话',
+      modelLabel: active ? activeSummary.modelLabel : (matchSource === 'new_chat' ? '等待发送消息' : activeSummary.modelLabel),
+      title: active ? active.title : (matchSource === 'new_chat' ? '新对话' : '等待活跃对话'),
       workspaceName: active ? active.workspaceName : '',
       matchSource,
       isPinned: Boolean(configStore.get().pinnedConversationId),

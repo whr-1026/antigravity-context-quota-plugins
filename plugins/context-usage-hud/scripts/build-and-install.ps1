@@ -22,6 +22,12 @@ if (-not (Test-Path $csc)) {
 
 Write-Host '[1/3] Compiling hud-overlay.exe (WPF + Win32)...' -ForegroundColor Cyan
 
+# Record running HUD sidecar parent PIDs BEFORE stopping hud-overlay.exe so updated .mjs backend reloads cleanly
+$sidecarPids = @()
+Get-CimInstance Win32_Process -Filter "Name='hud-overlay.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+  if ($_.CommandLine -match '--parent-pid\s+(\d+)') { $sidecarPids += [int]$Matches[1] }
+}
+
 # Stop any running hud-overlay instance before replacing the binary
 Get-Process -Name 'hud-overlay' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 250
@@ -98,6 +104,11 @@ foreach ($rel in $filesToCopy) {
   $src = Join-Path $repoRoot $rel
   $dst = Join-Path $installRoot $rel
   Copy-Item -Path $src -Destination $dst -Force
+}
+
+# Stop old Node sidecar process so Antigravity immediately respawns with the freshly installed .mjs backend
+foreach ($spid in ($sidecarPids | Select-Object -Unique)) {
+  Stop-Process -Id $spid -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host "[3/3] Installed cleanly to $installRoot" -ForegroundColor Green

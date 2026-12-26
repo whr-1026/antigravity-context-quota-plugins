@@ -681,6 +681,7 @@ namespace GeminiQuotaBuddy
             sp.Margin = new Thickness(0, is7d ? 5 : 0, 0, 0);
 
             DockPanel row = new DockPanel();
+            row.LastChildFill = false;
             row.Margin = new Thickness(0, 0, 0, 3);
 
             TextBlock val = new TextBlock();
@@ -689,13 +690,15 @@ namespace GeminiQuotaBuddy
             val.FontFamily = new FontFamily("Segoe UI Semibold, Microsoft YaHei UI");
             val.FontSize = 10.5;
             val.Foreground = rem <= 25.0 ? _palette.DangerText : (rem <= 50.0 ? _palette.WarningText : _palette.TextPrimary);
+            val.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(val, Dock.Right);
             row.Children.Add(val);
 
             Border tagChip = new Border();
             tagChip.CornerRadius = new CornerRadius(4);
-            tagChip.Padding = new Thickness(5, 0.5, 5, 0.5);
+            tagChip.Padding = new Thickness(6, 0.5, 6, 0.5);
             tagChip.Background = is7d ? _palette.Badge7dBg : _palette.Badge5hBg;
+            DockPanel.SetDock(tagChip, Dock.Left);
             TextBlock tt = new TextBlock();
             tt.Text = tag;
             tt.FontFamily = new FontFamily("Segoe UI Semibold");

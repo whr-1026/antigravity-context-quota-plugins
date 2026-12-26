@@ -2,6 +2,14 @@
 
 [English](#english) · [简体中文](#简体中文)
 
+<p align="center">
+  <img src="../../docs/images/hajimi-effects-gallery.png" width="820" alt="Gemini Quota Buddy 6 Live States and Accessories" />
+</p>
+
+<p align="center">
+  <img src="../../docs/images/buddy-quota-panel.png" width="780" alt="Gemini Quota Buddy Dual-Pool Quota Panel Dark and Light" />
+</p>
+
 ---
 
 <a id="english"></a>

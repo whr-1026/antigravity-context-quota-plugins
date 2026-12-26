@@ -2,6 +2,10 @@
 
 [English](#english) · [简体中文](#简体中文)
 
+<p align="center">
+  <img src="../../docs/images/hud-context-popover.png" width="800" alt="Context & Usage HUD Dark and Light Preview" />
+</p>
+
 ---
 
 <a id="english"></a>

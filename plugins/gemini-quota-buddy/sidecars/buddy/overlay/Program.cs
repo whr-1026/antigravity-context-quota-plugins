@@ -32,8 +32,6 @@ namespace GeminiQuotaBuddy
         private static string _scaleMode = "md";
         private static string _particleMode = "snow";
         private static string _accessory = "halo";
-        private static string _nightSleepMode = "auto";
-        private static bool _aiActivityFx = true;
         private static double _offsetX = 0.0;
         private static double _offsetY = 0.0;
         private static bool _userHidden = false;
@@ -65,8 +63,8 @@ namespace GeminiQuotaBuddy
 
                 if (!string.IsNullOrEmpty(_demoAccessory)) _accessory = _demoAccessory;
                 if (!string.IsNullOrEmpty(_demoParticle)) _particleMode = _demoParticle;
-                _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-                _popover.SyncLocalPrefs(_accessory, _particleMode, _nightSleepMode, _aiActivityFx, _scaleMode);
+                _buddy.ApplyEffectsConfig(_particleMode, _accessory, "auto", true);
+                _popover.SyncLocalPrefs(_accessory, _particleMode, _scaleMode);
                 if (!string.IsNullOrEmpty(_demoState)) _buddy.SetDemoState(_demoState);
 
                 _buddy.Show();
@@ -145,8 +143,6 @@ namespace GeminiQuotaBuddy
             _popover.ScaleSelected += delegate (string sc) { SetScale(sc); };
             _popover.ParticleModeSelected += delegate (string pm) { SetParticleMode(pm); };
             _popover.AccessorySelected += delegate (string acc) { SetAccessory(acc); };
-            _popover.NightSleepModeSelected += delegate (string ns) { SetNightSleepMode(ns); };
-            _popover.AiActivityToggled += delegate (bool on) { SetAiActivityFx(on); };
 
             _tray.TogglePopoverRequested += delegate
             {
@@ -174,10 +170,11 @@ namespace GeminiQuotaBuddy
             try { app.Shutdown(); } catch { }
         }
 
-        // All preference setters are 0ms synchronous-local + background fire-and-forget persist!
+        // All preference setters are 0ms synchronous-local + in-memory snapshot sync + background persist!
         private static void SetScale(string sc)
         {
             _scaleMode = (sc == "sm" || sc == "lg") ? sc : "md";
+            if (_latestSnap != null && _latestSnap.Config != null) _latestSnap.Config.Scale = _scaleMode;
             _buddy.ApplyScale(_scaleMode);
             _buddy.TriggerJellySquash(0.10, 0.08, -28.0);
             PositionWindows(_lastTarget);
@@ -187,30 +184,18 @@ namespace GeminiQuotaBuddy
         private static void SetParticleMode(string pm)
         {
             _particleMode = (pm == "stardust" || pm == "sakura" || pm == "off") ? pm : "snow";
-            _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
+            if (_latestSnap != null && _latestSnap.Config != null) _latestSnap.Config.ParticleMode = _particleMode;
+            _buddy.ApplyEffectsConfig(_particleMode, _accessory, "auto", true);
             PersistJson(string.Format("{{\"particleMode\":\"{0}\"}}", _particleMode));
         }
 
         private static void SetAccessory(string acc)
         {
             _accessory = (acc == "crown" || acc == "ribbon" || acc == "glasses" || acc == "none") ? acc : "halo";
-            _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
+            if (_latestSnap != null && _latestSnap.Config != null) _latestSnap.Config.Accessory = _accessory;
+            _buddy.ApplyEffectsConfig(_particleMode, _accessory, "auto", true);
             _buddy.TriggerJellySquash(0.08, 0.06, -24.0);
             PersistJson(string.Format("{{\"accessory\":\"{0}\"}}", _accessory));
-        }
-
-        private static void SetNightSleepMode(string ns)
-        {
-            _nightSleepMode = (ns == "on" || ns == "off") ? ns : "auto";
-            _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-            PersistJson(string.Format("{{\"nightSleepMode\":\"{0}\"}}", _nightSleepMode));
-        }
-
-        private static void SetAiActivityFx(bool on)
-        {
-            _aiActivityFx = on;
-            _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-            PersistJson(string.Format("{{\"aiActivityFx\":{0}}}", on ? "true" : "false"));
         }
 
         private static void ToggleTheme()
@@ -257,7 +242,7 @@ namespace GeminiQuotaBuddy
             {
                 _popover.RenderSnapshot(_latestSnap);
             }
-            _popover.SyncLocalPrefs(_accessory, _particleMode, _nightSleepMode, _aiActivityFx, _scaleMode);
+            _popover.SyncLocalPrefs(_accessory, _particleMode, _scaleMode);
             _popover.Show();
             _popover.UpdateLayout();
             PositionPopover();
@@ -379,12 +364,9 @@ namespace GeminiQuotaBuddy
                         _particleMode = snap.Config.ParticleMode;
                     if (string.IsNullOrEmpty(_demoAccessory) && !string.IsNullOrEmpty(snap.Config.Accessory))
                         _accessory = snap.Config.Accessory;
-                    if (string.IsNullOrEmpty(_demoState) && !string.IsNullOrEmpty(snap.Config.NightSleepMode))
-                        _nightSleepMode = snap.Config.NightSleepMode;
-                    _aiActivityFx = snap.Config.AiActivityFx;
 
-                    _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-                    _popover.SyncLocalPrefs(_accessory, _particleMode, _nightSleepMode, _aiActivityFx, _scaleMode);
+                    _buddy.ApplyEffectsConfig(_particleMode, _accessory, "auto", true);
+                    _popover.SyncLocalPrefs(_accessory, _particleMode, _scaleMode);
 
                     string th = snap.Config.Theme == "light" ? "light" : "dark";
                     if (th != _themeMode)

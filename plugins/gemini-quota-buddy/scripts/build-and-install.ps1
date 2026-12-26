@@ -18,6 +18,11 @@ $csc        = Join-Path $fwDir 'csc.exe'
 if (-not (Test-Path $csc)) { throw "Missing csc.exe at $csc" }
 
 Write-Host '[1/3] Compiling gemini-buddy.exe (WPF + Win32)...' -ForegroundColor Cyan
+# Record running sidecar parent PIDs BEFORE stopping gemini-buddy.exe so we can cleanly reload updated .mjs backend!
+$sidecarPids = @()
+Get-CimInstance Win32_Process -Filter "Name='gemini-buddy.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+  if ($_.CommandLine -match '--parent-pid\s+(\d+)') { $sidecarPids += [int]$Matches[1] }
+}
 Get-Process -Name 'gemini-buddy' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 250
 
@@ -77,6 +82,11 @@ $files = @(
 
 foreach ($rel in $files) {
   Copy-Item -Path (Join-Path $pluginRoot $rel) -Destination (Join-Path $installRoot $rel) -Force
+}
+
+# Stop old Node sidecar process so Antigravity immediately respawns with the freshly installed .mjs backend
+foreach ($spid in ($sidecarPids | Select-Object -Unique)) {
+  Stop-Process -Id $spid -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host "[3/3] Installed cleanly to $installRoot" -ForegroundColor Green

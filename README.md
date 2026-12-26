@@ -38,7 +38,7 @@ This repository provides **two independent, decoupled Windows plugins** for **Go
 - **Zero Client Patching**: Powered solely by official Antigravity plugin `sidecar.json` + `hooks.json` and native Windows WPF transparent overlays (`WS_EX_NOACTIVATE` — never steals focus from your chat box).
 - **Real Official 5H / 7D Quotas (`agy` CLI)**: Automatically detects the official Antigravity CLI (`agy usage --json`) and syncs real remaining quota percentages & exact reset countdowns for both **Gemini Models** and **Claude and GPT models** pools (with stale-while-revalidate protection and graceful local `transcript.jsonl` fallback if `agy` is not installed).
 - **Exact Context Telemetry (`context-usage-hud`)**: Incrementally parses `O(delta)` updates from local `transcript.jsonl` (`input_tokens + cache_read_tokens + cache_creation_tokens`), automatically tracks the active conversation across chats, learns historical `CHECKPOINT` compaction ceilings per model family, and shows a live 5-minute prompt-cache warm countdown.
-- **Standalone Catgirl Companion (`gemini-quota-buddy`)**: 60 FPS spring squash-and-stretch physics, headpat/double-click love-burst Easter eggs, drag swing & bounce landing, quota-reactive visuals (sweatdrop `<50%`, low-battery shiver `<=25%`, starlight reset firework), toggleable vector accessories (Halo / Crown / Ribbon / Sunglasses), ambient Snow / Stardust / Sakura particles, AI working prism orbit, and **Beijing Time (UTC+8 `23:30–06:00`)** late-night sleepy `Zzz` mode.
+- **Standalone Catgirl Companion (`gemini-quota-buddy`)**: 60 FPS spring squash-and-stretch physics, headpat/double-click love-burst Easter eggs, drag swing & bounce landing, quota-reactive visuals (sweatdrop `<50%`, low-battery shiver `<=25%`, starlight reset firework), toggleable vector accessories (Halo / Crown / Ribbon / Sunglasses), ambient Snow / Stardust / Sakura particles, AI working prism orbit, and **Beijing Time (UTC+8 `23:00–05:00`)** auto late-night sleepy `Zzz` mode with cute rest reminders.
 - **Zero-Dependency Source Build (~3 seconds)**: No `.exe` binaries committed to Git. Built cleanly from source using Windows' built-in `.NET Framework 4.x csc.exe` (no .NET SDK required).
 
 ### Prerequisites
@@ -117,7 +117,7 @@ Both plugins are automatically discovered and managed inside Antigravity's **Plu
 - **零侵入官方插件机制**：完全基于 Antigravity 官方 `sidecar.json` + `hooks.json` 与 Windows 原生 WPF 透明悬浮窗（`WS_EX_NOACTIVATE` 不抢占聊天输入焦点，切换或最小化 Antigravity 时自动隐藏）。
 - **接入官方 `agy` CLI 真实双池配额**：自动检测本机 `agy usage --json`，实时同步 **Gemini 池** 与 **Claude / GPT 池** 的真实 `5H / 7D` 剩余百分比与精确重置倒计时；未安装 `agy` 时自动平滑回退至本地 `transcript.jsonl` 精确 Token 统计。
 - **对齐精细化上下文口径（`context-usage-hud`）**：增量解析本地 `transcript.jsonl`（完整计入 `input_tokens + cache_read_tokens + cache_creation_tokens`），自动跟随当前窗口对话，基于本地历史 `CHECKPOINT` 自动学习同模型参考压缩线，并提供一键复制 `/compact` 与最近对话快切。
-- **Codex 风格 Gemini 猫娘伙伴（`gemini-quota-buddy`）**：默认仅保留单独猫娘，内置 **60 FPS 弹簧果冻物理**、摸头/双击爱心彩蛋、拖拽拎起晃悠与落地回弹、随 5H 额度联动的汗滴/低电发抖/重置星光烟花、4 款精致矢量饰品（星光光环 / 星辰小皇冠 / 玫瑰蝴蝶结 / 星光墨镜）、细雪/星尘/樱花氛围粒子、AI 干活旋转星棱，以及**严格按北京时间（UTC+8 `23:30–06:00`）判定的深夜困困 `Zzz` 模式**；点击本体展开双模型池完整 `5H / 7D` 进度条面板。
+- **Codex 风格 Gemini 猫娘伙伴（`gemini-quota-buddy`）**：默认仅保留单独猫娘，内置 **60 FPS 弹簧果冻物理**、摸头/双击爱心彩蛋、拖拽拎起晃悠与落地回弹、随 5H 额度联动的汗滴/低电发抖/重置星光烟花、4 款精致矢量饰品（星光光环 / 星辰小皇冠 / 玫瑰蝴蝶结 / 星光墨镜）、细雪/星尘/樱花氛围粒子、AI 干活旋转星棱，以及**自动开启的 AI 干活旋转星棱与北京时间（UTC+8 `23:00–05:00`）深夜困困 `Zzz` 及可爱休息提醒**；右键本体展开双模型池完整 `5H / 7D` 进度条面板。
 - **纯净源码 · 3 秒零依赖本地编译**：仓库不提交任何预编译 `.exe`，运行脚本自动调用 Windows 内置 `.NET Framework 4.x csc.exe` 从源码编译并安装，无需额外安装 .NET SDK。
 
 ### 环境要求

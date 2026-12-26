@@ -60,6 +60,16 @@ namespace GeminiQuotaBuddy
             "摸够啦就继续写代码吧喵 ♥"
         };
 
+        private static readonly string[] LateNightRestQuotes = new string[]
+        {
+            "已经北京时间 {0:HH:mm} 啦，快去抱被子睡觉觉喵 ☾",
+            "都 {0:HH:mm} 啦~ 代码明天再写，熬夜会变累喵 ♥",
+            "哈吉米都困成小团子啦（{0:HH:mm}），早点休息好不好 ☾",
+            "深夜 {0:HH:mm} 提醒：喝口温水，准备钻被窝啦喵 ♪",
+            "都熬到 {0:HH:mm} 啦，再不睡猫娘要监督你关电脑咯 ♥",
+            "北京时间 {0:HH:mm} · 眼睛辛苦啦，快闭眼休息吧喵 ☾"
+        };
+
         private BuddyPalette _palette;
         private Grid _rootGrid;
         private Canvas _particleCanvas;
@@ -99,7 +109,9 @@ namespace GeminiQuotaBuddy
 
         private DateTime _lastClickUtc = DateTime.MinValue;
         private DateTime _lastLowWarnUtc = DateTime.MinValue;
+        private DateTime _lastNightRemindUtc = DateTime.MinValue;
         private DateTime _wokenUntilUtc = DateTime.MinValue;
+        private int _nightQuoteIdx = 0;
 
         // Headpat rub detector (horizontal back-and-forth over top half of head)
         private double _patLastX = -1.0;
@@ -321,16 +333,31 @@ namespace GeminiQuotaBuddy
         private bool IsBeijingLateNight()
         {
             DateTime bj = DateTime.UtcNow.AddHours(8);
-            return (bj.Hour == 23 && bj.Minute >= 30) || (bj.Hour < 6);
+            // Strictly 23:00 to 05:00 Beijing Time (UTC+8)
+            return (bj.Hour >= 23) || (bj.Hour < 5);
+        }
+
+        private string NextLateNightQuote()
+        {
+            DateTime bj = DateTime.UtcNow.AddHours(8);
+            string tpl = LateNightRestQuotes[(_nightQuoteIdx++) % LateNightRestQuotes.Length];
+            return string.Format(tpl, bj);
+        }
+
+        private void MaybeShowLateNightReminder(double cooldownSeconds)
+        {
+            if (!IsBeijingLateNight() && _demoState != "sleep") return;
+            DateTime now = DateTime.UtcNow;
+            if ((now - _lastNightRemindUtc).TotalSeconds < cooldownSeconds) return;
+            _lastNightRemindUtc = now;
+            ShowSpeechBubble(NextLateNightQuote(), 4200);
         }
 
         private bool IsCurrentlySleepy()
         {
             if (_demoState == "sleep") return true;
             if (_demoState == "low" || _demoState == "caution" || _demoState == "working" || _demoState == "celebrate") return false;
-            if (_nightSleepMode == "off") return false;
-            bool shouldSleep = (_nightSleepMode == "on") || IsBeijingLateNight();
-            if (!shouldSleep) return false;
+            if (!IsBeijingLateNight()) return false;
             return DateTime.UtcNow >= _wokenUntilUtc;
         }
 
@@ -428,7 +455,14 @@ namespace GeminiQuotaBuddy
             bool recentPat = (now - _lastHeadpatUtc).TotalSeconds < 3.5;
             _fx.SetBlushTarget(recentPat ? 0.92 : (_hovering ? 0.48 : (sleepy ? 0.25 : 0.0)));
 
+            // Sync aura glow color smoothly (only recreate frozen effect on state change)
             UpdateAuraEffect(sleepy, working);
+
+            // Gentle periodic rest reminder while actively using Antigravity during Beijing 23:00-05:00
+            if (IsVisible && IsBeijingLateNight() && _elapsed > 3.0)
+            {
+                MaybeShowLateNightReminder(720.0); // Every 12 minutes while awake in foreground
+            }
 
             double stageW = ActualWidth > 10 ? ActualWidth : (VisualWidthDip + PadLeftDip + PadRightDip);
             double stageH = ActualHeight > 10 ? ActualHeight : (VisualHeightDip + PadTopDip + PadBottomDip);
@@ -491,11 +525,11 @@ namespace GeminiQuotaBuddy
 
         private bool WakeFromSleepIfNeeded()
         {
-            if (IsCurrentlySleepy())
+            if (IsBeijingLateNight() || _demoState == "sleep")
             {
                 _wokenUntilUtc = DateTime.UtcNow.AddSeconds(45);
-                DateTime bj = DateTime.UtcNow.AddHours(8);
-                ShowSpeechBubble(string.Format("嗯唔…北京时间 {0:HH:mm} 啦，注意休息喵 ☾", bj), 2800);
+                _lastNightRemindUtc = DateTime.UtcNow;
+                ShowSpeechBubble(NextLateNightQuote(), 3800);
                 return true;
             }
             return false;
@@ -772,12 +806,21 @@ namespace GeminiQuotaBuddy
             if (snap.Activity != null && string.IsNullOrEmpty(_demoState))
             {
                 bool nowWorking = string.Equals(snap.Activity.State, "working", StringComparison.OrdinalIgnoreCase);
+                if (nowWorking && IsBeijingLateNight())
+                {
+                    // Actively using AI during 23:00-05:00 Beijing Time -> cute rest reminder!
+                    MaybeShowLateNightReminder(480.0);
+                }
                 if (_aiActivityFx && _prevPlannerCount >= 0 && !nowWorking && _isAiWorking && snap.Activity.PlannerCount > _prevPlannerCount)
                 {
                     if (!IsCurrentlySleepy())
                     {
                         TriggerJellySquash(0.14, 0.11, -72.0);
                         _fx.EmitWorkDoneSpark(PadLeftDip + VisualWidthDip * 0.5, PadTopDip + VisualHeightDip * 0.28);
+                    }
+                    else if (IsBeijingLateNight())
+                    {
+                        MaybeShowLateNightReminder(300.0);
                     }
                 }
                 _isAiWorking = nowWorking;

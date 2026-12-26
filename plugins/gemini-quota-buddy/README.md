@@ -23,8 +23,8 @@ An adorable animated chibi **Gemini Catgirl** desktop companion plugin for **Ant
   - **Quota Reset Celebration**: Starlight firework burst when your 5H quota refills.
 - **Atmosphere, AI Activity Sync & Beijing Time Sleepy Mode**:
   - Toggleable ambient particles: **Snow** (default), **Stardust**, **Sakura**, or **Off**.
-  - **AI Activity Reaction**: Spinning Gemini prism orb while AI is actively working, plus a happy sparkle hop when a reply completes.
-  - **Beijing Time (UTC+8) Late-Night Sleepy Mode**: Automatically enters cozy sleepy breathing with floating crescent moon & `Zzz` between `23:30–06:00` Beijing Time (clicking wakes her gently; also supports manual preview/off).
+  - **AI Activity Reaction (Auto-On)**: Spinning Gemini prism orb while AI is actively working, plus a happy sparkle hop when a reply completes.
+  - **Beijing Time (UTC+8 `23:00–05:00`) Late-Night Sleepy Mode (Auto-On)**: Automatically enters cozy sleepy breathing with floating crescent moon & `Zzz`, and pops adorable Beijing-time rest reminder messages whenever you use Antigravity or interact with her late at night.
 - **Exquisite Vector Accessories**: Switch anytime via right-click menu or popover chips between **Celestial Halo**, **Starlight Mini Crown**, **Rose-Gold Ear Ribbon**, **Starlight Sunglasses**, or **None**, plus `S / M / L` size and dark/light glass themes.
 
 ### Build & Install (From Source)
@@ -58,8 +58,8 @@ The character sprite `sidecars/buddy/overlay/assets/gemini-chibi.png` is adapted
   - **配额重置庆祝**：检测到 5H 配额重置满血时绽放星光烟花 + 庆祝气泡。
 - **氛围粒子 · AI 干活联动 · 北京时间深夜困困模式**：
   - 氛围粒子可一键切换：**细雪（默认）** / **星尘** / **樱花** / **关闭**。
-  - **AI 干活状态联动**：检测到模型正在响应时浮现旋转双星棱标，回复完成时开心轻跳闪星。
-  - **北京时间（UTC+8）深夜困困模式**：严格按 **北京时间 `23:30 – 06:00`** 自动切入慢呼吸打瞌睡状态，伴随月牙与飘浮 `Zzz`（点击可温柔叫醒；也支持右键/面板随时预览或关闭）。
+  - **AI 干活状态联动（自动开启）**：检测到模型正在响应时浮现旋转双星棱标，回复完成时开心轻跳闪星。
+  - **北京时间（UTC+8）深夜困困与休息提醒（自动开启）**：严格按 **北京时间 `23:00 – 05:00`** 自动切入慢呼吸打瞌睡状态，伴随月牙与飘浮 `Zzz`；在该时段使用 Antigravity、触发对话或与猫娘互动时，自动弹出多条附带实时北京时间的软萌休息提醒。
 - **4 款精美矢量饰品随心换**：支持在右键菜单或展开浮层一键切换 **星光光环 / 星辰小皇冠 / 玫瑰蝴蝶结 / 星光墨镜 / 原版无饰品**，以及小/中/大体型与深浅玻璃主题。
 
 ### 源码编译与安装

@@ -11,8 +11,8 @@ export const DEFAULT_CONFIG = {
   scale: 'md',                // 'sm' | 'md' | 'lg'
   particleMode: 'snow',       // 'snow' | 'stardust' | 'sakura' | 'off'
   accessory: 'halo',          // 'halo' | 'crown' | 'ribbon' | 'glasses' | 'none'
-  nightSleepMode: 'auto',     // 'auto' (Beijing UTC+8 23:30-06:00) | 'on' | 'off'
-  aiActivityFx: true,         // react to AI working / finished state
+  nightSleepMode: 'auto',     // always auto: Beijing UTC+8 23:00-05:00
+  aiActivityFx: true,         // always auto enabled
   offsetX: 0,                 // horizontal drag offset in DIPs
   offsetY: 0,                 // vertical drag offset in DIPs
   hidden: false,
@@ -83,8 +83,8 @@ export class ConfigStore {
     out.accessory = (raw.accessory === 'crown' || raw.accessory === 'ribbon' || raw.accessory === 'glasses' || raw.accessory === 'none')
       ? raw.accessory
       : 'halo';
-    out.nightSleepMode = (raw.nightSleepMode === 'on' || raw.nightSleepMode === 'off') ? raw.nightSleepMode : 'auto';
-    out.aiActivityFx = raw.aiActivityFx !== false;
+    out.nightSleepMode = 'auto';
+    out.aiActivityFx = true;
     const ox = Number(raw.offsetX);
     out.offsetX = Number.isFinite(ox) ? Math.max(-1600, Math.min(1600, Math.round(ox))) : 0;
     const oy = Number(raw.offsetY);

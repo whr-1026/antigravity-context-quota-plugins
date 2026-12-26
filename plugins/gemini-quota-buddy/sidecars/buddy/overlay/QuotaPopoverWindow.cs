@@ -29,8 +29,6 @@ namespace GeminiQuotaBuddy
         public event Action<string> ScaleSelected;          // "sm" | "md" | "lg"
         public event Action<string> ParticleModeSelected;   // "snow" | "stardust" | "sakura" | "off"
         public event Action<string> AccessorySelected;      // "halo" | "crown" | "ribbon" | "glasses" | "none"
-        public event Action<string> NightSleepModeSelected; // "auto" | "on" | "off"
-        public event Action<bool> AiActivityToggled;
 
         public bool IsPinned { get; private set; }
 
@@ -66,18 +64,15 @@ namespace GeminiQuotaBuddy
         // Persistent chip groups (created ONCE — zero DOM rebuild flicker, 0ms instant switching!)
         private readonly List<ChipItem> _accChips = new List<ChipItem>();
         private readonly List<ChipItem> _partChips = new List<ChipItem>();
-        private readonly List<ChipItem> _sleepChips = new List<ChipItem>();
-        private readonly List<ChipItem> _aiChips = new List<ChipItem>();
         private readonly List<ChipItem> _scaleChips = new List<ChipItem>();
         private readonly List<TextBlock> _prefLabels = new List<TextBlock>();
+        private TextBlock _autoStatusNote;
         private Border _btnHideBuddy;
         private TextBlock _txtHideBuddy;
         private TextBlock _footerHint;
 
         private string _curAccessory = "halo";
         private string _curParticle = "snow";
-        private string _curSleep = "auto";
-        private bool _curAiFx = true;
         private string _curScale = "md";
         private DateTime _localPrefGuardUntilUtc = DateTime.MinValue;
 
@@ -317,31 +312,6 @@ namespace GeminiQuotaBuddy
                     if (ParticleModeSelected != null) ParticleModeSelected(v);
                 }));
 
-            prefStack.Children.Add(BuildChipRow("深夜困困",
-                new string[] { "auto", "on", "off" },
-                new string[] { "北京时间", "困困", "关" },
-                _sleepChips, true,
-                delegate (string v)
-                {
-                    _curSleep = v;
-                    _localPrefGuardUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
-                    UpdateAllChipVisuals();
-                    if (NightSleepModeSelected != null) NightSleepModeSelected(v);
-                }));
-
-            prefStack.Children.Add(BuildChipRow("AI 联动",
-                new string[] { "on", "off" },
-                new string[] { "开启", "关闭" },
-                _aiChips, true,
-                delegate (string v)
-                {
-                    bool on = (v == "on");
-                    _curAiFx = on;
-                    _localPrefGuardUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
-                    UpdateAllChipVisuals();
-                    if (AiActivityToggled != null) AiActivityToggled(on);
-                }));
-
             prefStack.Children.Add(BuildChipRow("猫娘体型",
                 new string[] { "sm", "md", "lg" },
                 new string[] { "小", "中", "大" },
@@ -353,6 +323,14 @@ namespace GeminiQuotaBuddy
                     UpdateAllChipVisuals();
                     if (ScaleSelected != null) ScaleSelected(v);
                 }));
+
+            _autoStatusNote = new TextBlock();
+            _autoStatusNote.Text = "✦ AI 联动已自动开启  ·  ☾ 深夜困困与休息提醒（北京时间 23:00–05:00）";
+            _autoStatusNote.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
+            _autoStatusNote.FontSize = 9.5;
+            _autoStatusNote.TextWrapping = TextWrapping.Wrap;
+            _autoStatusNote.Margin = new Thickness(0, 7, 0, 0);
+            prefStack.Children.Add(_autoStatusNote);
 
             // Dedicated "Temporarily Hide / Close Buddy" button right inside the panel
             _btnHideBuddy = new Border();
@@ -467,17 +445,13 @@ namespace GeminiQuotaBuddy
         {
             UpdateChipGroup(_accChips, _curAccessory);
             UpdateChipGroup(_partChips, _curParticle);
-            UpdateChipGroup(_sleepChips, _curSleep);
-            UpdateChipGroup(_aiChips, _curAiFx ? "on" : "off");
             UpdateChipGroup(_scaleChips, _curScale);
         }
 
-        public void SyncLocalPrefs(string accessory, string particle, string sleep, bool aiFx, string scale)
+        public void SyncLocalPrefs(string accessory, string particle, string scale)
         {
             _curAccessory = accessory;
             _curParticle = particle;
-            _curSleep = sleep;
-            _curAiFx = aiFx;
             _curScale = scale;
             UpdateAllChipVisuals();
         }
@@ -547,6 +521,7 @@ namespace GeminiQuotaBuddy
                 _prefLabels[i].Foreground = palette.TextMuted;
             }
 
+            if (_autoStatusNote != null) _autoStatusNote.Foreground = palette.TextMuted;
             _btnHideBuddy.Background = palette.ButtonBg;
             _btnHideBuddy.BorderBrush = palette.CardBorder;
             _txtHideBuddy.Foreground = palette.TextSecondary;
@@ -692,11 +667,9 @@ namespace GeminiQuotaBuddy
             // 3. Sync chip highlights only when not inside a fresh local click guard (zero flicker!)
             if (snap.Config != null && DateTime.UtcNow >= _localPrefGuardUntilUtc)
             {
-                _curAccessory = !string.IsNullOrEmpty(snap.Config.Accessory) ? snap.Config.Accessory : "halo";
-                _curParticle = !string.IsNullOrEmpty(snap.Config.ParticleMode) ? snap.Config.ParticleMode : "snow";
-                _curSleep = !string.IsNullOrEmpty(snap.Config.NightSleepMode) ? snap.Config.NightSleepMode : "auto";
-                _curAiFx = snap.Config.AiActivityFx;
-                _curScale = !string.IsNullOrEmpty(snap.Config.Scale) ? snap.Config.Scale : "md";
+                if (!string.IsNullOrEmpty(snap.Config.Accessory)) _curAccessory = snap.Config.Accessory;
+                if (!string.IsNullOrEmpty(snap.Config.ParticleMode)) _curParticle = snap.Config.ParticleMode;
+                if (!string.IsNullOrEmpty(snap.Config.Scale)) _curScale = snap.Config.Scale;
                 UpdateAllChipVisuals();
             }
         }

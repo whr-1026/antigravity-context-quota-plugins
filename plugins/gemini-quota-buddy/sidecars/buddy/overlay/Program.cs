@@ -76,7 +76,7 @@ namespace GeminiQuotaBuddy
                 trackTimer.Start();
 
                 DispatcherTimer pollTimer = new DispatcherTimer();
-                pollTimer.Interval = TimeSpan.FromMilliseconds(2000);
+                pollTimer.Interval = TimeSpan.FromMilliseconds(1000);
                 pollTimer.Tick += delegate { PollAsync(false); };
                 pollTimer.Start();
 

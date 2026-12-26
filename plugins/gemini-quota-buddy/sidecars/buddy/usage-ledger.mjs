@@ -106,7 +106,7 @@ export class UsageLedger {
 
     // Determine lightweight AI working pulse without inspecting/exposing any chat content
     const waitingForReply = latestUserInputMs > latestPlannerMs && (now - latestUserInputMs) < 90000;
-    const recentStreamPulse = (now - latestFileTouchMs) < 9000 || (now - latestPlannerMs) < 8000;
+    const recentStreamPulse = (now - latestFileTouchMs) < 6000 || (now - latestPlannerMs) < 5500;
     const aiState = (waitingForReply || recentStreamPulse) ? 'working' : 'idle';
 
     return {

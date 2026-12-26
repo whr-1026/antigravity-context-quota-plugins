@@ -76,8 +76,10 @@ namespace GeminiQuotaBuddy
         private Rectangle _lowBattBar;
         private Canvas _workGroup;
         private RotateTransform _workOrbitRot;
+        private RotateTransform _workOuterRot;
         private RotateTransform _workPrismRot;
         private Canvas _sleepMoonGroup;
+        private double _workSparkAccum = 0.0;
 
         private System.Windows.Shapes.Path _orbitStar1;
         private System.Windows.Shapes.Path _orbitStar2;
@@ -415,18 +417,30 @@ namespace GeminiQuotaBuddy
             _lowBattGroup.Children.Add(_lowBattBar);
             _charCanvas.Children.Add(_lowBattGroup);
 
-            // 9. AI Working Prism Orbit (glowing spinning Gemini prism crystal)
+            // 9. AI Working Prism Orbit (vivid dual-ring glowing spinning Gemini prism crystal)
             _workGroup = new Canvas();
             _workGroup.Visibility = Visibility.Collapsed;
             Canvas workCenter = new Canvas();
-            Canvas.SetLeft(workCenter, 99); Canvas.SetTop(workCenter, 48);
+            Canvas.SetLeft(workCenter, 101); Canvas.SetTop(workCenter, 44);
+
+            Ellipse outerRing = new Ellipse();
+            outerRing.Width = 28; outerRing.Height = 28;
+            outerRing.Stroke = BuddyPalette.Grad("#B07DD3FC", "#95F472B6", 0, 0, 1, 1);
+            outerRing.StrokeThickness = 1.4;
+            outerRing.StrokeDashArray = new DoubleCollection(new double[] { 4, 2.5 });
+            outerRing.Effect = BuddyPalette.Glow(BuddyPalette.Hex("#7DD3FC", Colors.SkyBlue), 7.0, 0.85);
+            Canvas.SetLeft(outerRing, -14); Canvas.SetTop(outerRing, -14);
+            _workOuterRot = new RotateTransform(0, 0, 0);
+            outerRing.RenderTransform = _workOuterRot;
+            outerRing.RenderTransformOrigin = new Point(0.5, 0.5);
+            workCenter.Children.Add(outerRing);
 
             Ellipse orbitRing = new Ellipse();
-            orbitRing.Width = 18; orbitRing.Height = 18;
-            orbitRing.Stroke = BuddyPalette.Grad("#807DD3FC", "#60F09BB0", 0, 0, 1, 1);
-            orbitRing.StrokeThickness = 1.0;
-            orbitRing.StrokeDashArray = new DoubleCollection(new double[] { 3, 2.5 });
-            Canvas.SetLeft(orbitRing, -9); Canvas.SetTop(orbitRing, -9);
+            orbitRing.Width = 20; orbitRing.Height = 20;
+            orbitRing.Stroke = BuddyPalette.Grad("#CCFEF08A", "#B0D8B4FE", 0, 0, 1, 1);
+            orbitRing.StrokeThickness = 1.25;
+            orbitRing.StrokeDashArray = new DoubleCollection(new double[] { 2.5, 2.5 });
+            Canvas.SetLeft(orbitRing, -10); Canvas.SetTop(orbitRing, -10);
             _workOrbitRot = new RotateTransform(0, 0, 0);
             orbitRing.RenderTransform = _workOrbitRot;
             orbitRing.RenderTransformOrigin = new Point(0.5, 0.5);
@@ -434,12 +448,12 @@ namespace GeminiQuotaBuddy
 
             System.Windows.Shapes.Path prism = new System.Windows.Shapes.Path();
             prism.Data = GeoStar4;
-            prism.Fill = BuddyPalette.Grad("#7DD3FC", "#D8B4FE", 0, 0, 1, 1);
-            prism.Effect = BuddyPalette.Glow(BuddyPalette.Hex("#7DD3FC", Colors.SkyBlue), 7.0, 0.9);
+            prism.Fill = BuddyPalette.Grad("#E0F2FE", "#C084FC", 0, 0, 1, 1);
+            prism.Effect = BuddyPalette.Glow(BuddyPalette.Hex("#38BDF8", Colors.DeepSkyBlue), 10.0, 0.95);
             _workPrismRot = new RotateTransform(0, 6, 6);
             TransformGroup wpg = new TransformGroup();
             wpg.Children.Add(_workPrismRot);
-            wpg.Children.Add(new ScaleTransform(0.95, 0.95, 6, 6));
+            wpg.Children.Add(new ScaleTransform(1.25, 1.25, 6, 6));
             wpg.Children.Add(new TranslateTransform(-6, -6));
             prism.RenderTransform = wpg;
             workCenter.Children.Add(prism);
@@ -507,12 +521,25 @@ namespace GeminiQuotaBuddy
                 _sweatGroup.Opacity = op * 0.92;
             }
 
-            // AI working prism orbit
+            // AI working vivid dual-ring prism orbit + continuous energetic thinking sparkles
             _workGroup.Visibility = (isAiWorking && !isSleepy) ? Visibility.Visible : Visibility.Collapsed;
             if (isAiWorking && !isSleepy)
             {
-                _workOrbitRot.Angle = (elapsed * 95.0) % 360.0;
-                _workPrismRot.Angle = (-elapsed * 55.0) % 360.0;
+                _workOuterRot.Angle = (elapsed * 78.0) % 360.0;
+                _workOrbitRot.Angle = (-elapsed * 135.0) % 360.0;
+                _workPrismRot.Angle = (elapsed * 65.0) % 360.0;
+                _workGroup.Opacity = 0.85 + 0.15 * Math.Sin(elapsed * 6.5);
+
+                _workSparkAccum += dt;
+                if (_workSparkAccum >= 0.42)
+                {
+                    _workSparkAccum = 0.0;
+                    EmitWorkingPulseSpark(spriteLeft + spriteW * 0.92, spriteTop + spriteH * 0.34);
+                }
+            }
+            else
+            {
+                _workSparkAccum = 0.2;
             }
 
             // Sleepy crescent + Zzz emitter
@@ -814,30 +841,54 @@ namespace GeminiQuotaBuddy
             }
         }
 
+        public void EmitWorkingPulseSpark(double cx, double cy)
+        {
+            if (_particles.Count > 40) return;
+            string[] cols = { "#38BDF8", "#FDE68A", "#D8B4FE", "#F472B6" };
+            System.Windows.Shapes.Path st = new System.Windows.Shapes.Path();
+            st.Data = GeoStar4;
+            st.Fill = BuddyPalette.Solid(cols[_rng.Next(cols.Length)]);
+
+            FxParticle p = new FxParticle();
+            p.Visual = st;
+            p.Kind = ParticleKind.SparkMote;
+            p.X = cx + (_rng.NextDouble() - 0.5) * 14.0;
+            p.Y = cy + (_rng.NextDouble() - 0.5) * 12.0;
+            p.Vx = 6.0 + (_rng.NextDouble() - 0.3) * 18.0;
+            p.Vy = -24.0 - _rng.NextDouble() * 18.0;
+            p.Drag = 1.1;
+            p.Spin = -140.0 + _rng.NextDouble() * 280.0;
+            p.BaseScale = 0.48 + _rng.NextDouble() * 0.34;
+            p.MaxAge = 0.90 + _rng.NextDouble() * 0.35;
+            p.MaxOpacity = 0.95;
+            AddParticle(p);
+        }
+
         public void EmitWorkDoneSpark(double cx, double cy)
         {
-            string[] cols = { "#7DD3FC", "#FDE68A", "#9AD1B4", "#D8B4FE" };
-            for (int i = 0; i < 8; i++)
+            string[] cols = { "#7DD3FC", "#FDE68A", "#9AD1B4", "#D8B4FE", "#F472B6" };
+            for (int i = 0; i < 14; i++)
             {
-                double ang = -Math.PI * 0.15 - _rng.NextDouble() * (Math.PI * 0.70);
-                double spd = 30.0 + _rng.NextDouble() * 28.0;
+                bool isHeart = (i % 4 == 0);
+                double ang = -Math.PI * 0.08 - _rng.NextDouble() * (Math.PI * 0.84);
+                double spd = 38.0 + _rng.NextDouble() * 44.0;
                 System.Windows.Shapes.Path st = new System.Windows.Shapes.Path();
-                st.Data = GeoStar4;
-                st.Fill = BuddyPalette.Solid(cols[i % cols.Length]);
+                st.Data = isHeart ? GeoHeart : GeoStar4;
+                st.Fill = BuddyPalette.Solid(isHeart ? "#F472B6" : cols[i % cols.Length]);
 
                 FxParticle p = new FxParticle();
                 p.Visual = st;
-                p.Kind = ParticleKind.BurstStar;
-                p.X = cx;
+                p.Kind = isHeart ? ParticleKind.Heart : ParticleKind.BurstStar;
+                p.X = cx + (_rng.NextDouble() - 0.5) * 16.0;
                 p.Y = cy;
                 p.Vx = Math.Cos(ang) * spd;
-                p.Vy = Math.Sin(ang) * spd - 10.0;
-                p.Gravity = 40.0;
-                p.Drag = 1.8;
-                p.Spin = -110.0 + _rng.NextDouble() * 220.0;
-                p.BaseScale = 0.52 + _rng.NextDouble() * 0.30;
-                p.MaxAge = 0.85 + _rng.NextDouble() * 0.25;
-                p.MaxOpacity = 0.95;
+                p.Vy = Math.Sin(ang) * spd - 16.0;
+                p.Gravity = isHeart ? 28.0 : 48.0;
+                p.Drag = 1.65;
+                p.Spin = isHeart ? (-22.0 + _rng.NextDouble() * 44.0) : (-150.0 + _rng.NextDouble() * 300.0);
+                p.BaseScale = isHeart ? (0.62 + _rng.NextDouble() * 0.36) : (0.56 + _rng.NextDouble() * 0.38);
+                p.MaxAge = 1.05 + _rng.NextDouble() * 0.38;
+                p.MaxOpacity = 0.98;
                 AddParticle(p);
             }
         }

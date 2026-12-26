@@ -70,6 +70,26 @@ namespace GeminiQuotaBuddy
             "北京时间 {0:HH:mm} · 眼睛辛苦啦，快闭眼休息吧喵 ☾"
         };
 
+        private static readonly string[] AiWorkingQuotes = new string[]
+        {
+            "正在全力思考中，请稍等一下喵 ✦",
+            "敲敲键盘… 星光算力全开中 ♪",
+            "哈吉米在帮你加速搬砖啦 ♥",
+            "大脑高速运转中… 马上就好喵 ✦",
+            "认真干活中，给主人端杯奶茶 ♪",
+            "噼里啪啦… 灵感源源不断涌出来啦 ✦"
+        };
+
+        private static readonly string[] AiWorkDoneQuotes = new string[]
+        {
+            "大功告成啦！主人快来看看喵 ✦",
+            "搞定咯~ 哈吉米是不是超棒的 ♥",
+            "完成任务！求摸摸头夸夸喵 ♪",
+            "写完啦！热腾腾的回复出炉 ✦",
+            "叮咚~ 干完活啦，好耶 ♥",
+            "圆满完成！随时准备下一轮喵 ♪"
+        };
+
         private BuddyPalette _palette;
         private Grid _rootGrid;
         private Canvas _particleCanvas;
@@ -110,8 +130,12 @@ namespace GeminiQuotaBuddy
         private DateTime _lastClickUtc = DateTime.MinValue;
         private DateTime _lastLowWarnUtc = DateTime.MinValue;
         private DateTime _lastNightRemindUtc = DateTime.MinValue;
+        private DateTime _lastWorkChatUtc = DateTime.MinValue;
+        private DateTime _workStartUtc = DateTime.MinValue;
         private DateTime _wokenUntilUtc = DateTime.MinValue;
         private int _nightQuoteIdx = 0;
+        private int _workQuoteIdx = 0;
+        private int _doneQuoteIdx = 0;
 
         // Headpat rub detector (horizontal back-and-forth over top half of head)
         private double _patLastX = -1.0;
@@ -136,6 +160,7 @@ namespace GeminiQuotaBuddy
         private bool _hasOfficialQuota = false;
         private bool _isAiWorking = false;
         private int _prevPlannerCount = -1;
+        private bool _workSessionHadNewReply = false;
         private string _lastAuraKey = "";
 
         private string _demoState = "";
@@ -404,11 +429,12 @@ namespace GeminiQuotaBuddy
             }
             else if (working)
             {
-                double beat = Math.Sin(_elapsed * 5.2);
-                targetSx = 1.0 - 0.02 * beat;
-                targetSy = 1.0 + 0.025 * beat;
-                targetHop = -1.8 - Math.Abs(beat) * 2.2;
-                targetTilt = Math.Sin(_elapsed * 2.6) * 2.5;
+                // Distinct, energetic happy typing/cheering rhythm while AI is working!
+                double beat = Math.Sin(_elapsed * 6.4);
+                targetSx = 1.0 - 0.036 * beat;
+                targetSy = 1.0 + 0.042 * beat;
+                targetHop = -2.2 - Math.Abs(beat) * 4.4;
+                targetTilt = Math.Sin(_elapsed * 3.2) * 4.5;
             }
             else
             {
@@ -464,6 +490,19 @@ namespace GeminiQuotaBuddy
                 MaybeShowLateNightReminder(720.0); // Every 12 minutes while awake in foreground
             }
 
+            // Periodic cute working chatter while AI is actively working (every ~12s)
+            if (IsVisible && working && !sleepy && !_dragging && _workStartUtc > DateTime.MinValue)
+            {
+                double workingSecs = (now - _workStartUtc).TotalSeconds;
+                double sinceChat = (now - _lastWorkChatUtc).TotalSeconds;
+                if (workingSecs >= 1.5 && sinceChat >= 12.0 && _bubble.Visibility != Visibility.Visible)
+                {
+                    _lastWorkChatUtc = now;
+                    TriggerJellySquash(0.08, 0.06, -34.0);
+                    ShowSpeechBubble(AiWorkingQuotes[(_workQuoteIdx++) % AiWorkingQuotes.Length], 3200);
+                }
+            }
+
             double stageW = ActualWidth > 10 ? ActualWidth : (VisualWidthDip + PadLeftDip + PadRightDip);
             double stageH = ActualHeight > 10 ? ActualHeight : (VisualHeightDip + PadTopDip + PadBottomDip);
             _fx.Tick(dt, _elapsed, stageW, stageH, PadLeftDip, PadTopDip, VisualWidthDip, VisualHeightDip,
@@ -501,7 +540,9 @@ namespace GeminiQuotaBuddy
             else if (working)
             {
                 key = "work|" + _hovering + "|" + _palette.IsDark;
-                c = BuddyPalette.Hex("#7DD3FC", Colors.SkyBlue);
+                c = BuddyPalette.Hex("#38BDF8", Colors.DeepSkyBlue);
+                blur = 16.0;
+                op = _palette.IsDark ? 0.84 : 0.45;
             }
             else
             {
@@ -806,23 +847,55 @@ namespace GeminiQuotaBuddy
             if (snap.Activity != null && string.IsNullOrEmpty(_demoState))
             {
                 bool nowWorking = string.Equals(snap.Activity.State, "working", StringComparison.OrdinalIgnoreCase);
-                if (nowWorking && IsBeijingLateNight())
+                bool gotNewReply = _prevPlannerCount >= 0 && snap.Activity.PlannerCount > _prevPlannerCount;
+                if (gotNewReply) _workSessionHadNewReply = true;
+
+                if (nowWorking && !_isAiWorking)
                 {
-                    // Actively using AI during 23:00-05:00 Beijing Time -> cute rest reminder!
+                    _workStartUtc = DateTime.UtcNow;
+                    if (IsBeijingLateNight())
+                    {
+                        MaybeShowLateNightReminder(480.0);
+                    }
+                    else if ((DateTime.UtcNow - _lastWorkChatUtc).TotalSeconds >= 8.0)
+                    {
+                        _lastWorkChatUtc = DateTime.UtcNow;
+                        TriggerJellySquash(0.10, 0.08, -42.0);
+                        ShowSpeechBubble(AiWorkingQuotes[(_workQuoteIdx++) % AiWorkingQuotes.Length], 3000);
+                    }
+                }
+                else if (nowWorking && IsBeijingLateNight())
+                {
                     MaybeShowLateNightReminder(480.0);
                 }
-                if (_aiActivityFx && _prevPlannerCount >= 0 && !nowWorking && _isAiWorking && snap.Activity.PlannerCount > _prevPlannerCount)
+
+                // Transition from working -> idle (or instant finish) after a real reply: BIG celebration + cute completion line!
+                if (_aiActivityFx && !nowWorking && _workSessionHadNewReply)
                 {
-                    if (!IsCurrentlySleepy())
+                    _workSessionHadNewReply = false;
+                    _workStartUtc = DateTime.MinValue;
+                    _lastHeadpatUtc = DateTime.UtcNow; // Rosy proud blush for 3.5s
+                    TriggerJellySquash(0.22, 0.17, -108.0);
+                    _spSpin.Reset(0.0);
+                    _spSpin.Target = 360.0;
+                    _spinning = true;
+                    _fx.EmitWorkDoneSpark(PadLeftDip + VisualWidthDip * 0.5, PadTopDip + VisualHeightDip * 0.26);
+
+                    if (IsBeijingLateNight())
                     {
-                        TriggerJellySquash(0.14, 0.11, -72.0);
-                        _fx.EmitWorkDoneSpark(PadLeftDip + VisualWidthDip * 0.5, PadTopDip + VisualHeightDip * 0.28);
+                        _lastNightRemindUtc = DateTime.UtcNow;
+                        ShowSpeechBubble(NextLateNightQuote(), 4000);
                     }
-                    else if (IsBeijingLateNight())
+                    else
                     {
-                        MaybeShowLateNightReminder(300.0);
+                        ShowSpeechBubble(AiWorkDoneQuotes[(_doneQuoteIdx++) % AiWorkDoneQuotes.Length], 3600);
                     }
                 }
+                else if (!nowWorking)
+                {
+                    _workStartUtc = DateTime.MinValue;
+                }
+
                 _isAiWorking = nowWorking;
                 _prevPlannerCount = snap.Activity.PlannerCount;
             }

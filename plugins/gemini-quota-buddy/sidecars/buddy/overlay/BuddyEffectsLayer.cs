@@ -119,17 +119,26 @@ namespace GeminiQuotaBuddy
 
         public void SetParticleMode(string mode)
         {
-            _particleMode = (mode == "stardust" || mode == "sakura" || mode == "off") ? mode : "snow";
-            // Gently fade out existing ambient particles of a different kind
-            for (int i = 0; i < _particles.Count; i++)
+            string next = (mode == "stardust" || mode == "sakura" || mode == "off") ? mode : "snow";
+            bool changed = next != _particleMode;
+            _particleMode = next;
+            if (!changed) return;
+
+            // Immediately clear old ambient particles so switching feels crisp and instant
+            for (int i = _particles.Count - 1; i >= 0; i--)
             {
-                FxParticle p = _particles[i];
-                if (p.Kind == ParticleKind.Snow || p.Kind == ParticleKind.Stardust || p.Kind == ParticleKind.Sakura)
+                ParticleKind k = _particles[i].Kind;
+                if (k == ParticleKind.Snow || k == ParticleKind.Stardust || k == ParticleKind.Sakura)
                 {
-                    p.MaxAge = Math.Min(p.MaxAge, p.Age + 0.35);
+                    _particleCanvas.Children.Remove(_particles[i].Visual);
+                    _particles.RemoveAt(i);
                 }
             }
+            _ambientAccum = 0.0;
+            _needImmediateSeed = (_particleMode != "off");
         }
+
+        private bool _needImmediateSeed = false;
 
         public void SetAccessory(string acc)
         {
@@ -526,6 +535,17 @@ namespace GeminiQuotaBuddy
             // Ambient particle emission (lightweight, refined density)
             if (_particleMode != "off" && !isDragging)
             {
+                if (_needImmediateSeed)
+                {
+                    _needImmediateSeed = false;
+                    for (int s = 0; s < 4; s++)
+                    {
+                        EmitAmbientParticle(spriteLeft, spriteTop, spriteW, spriteH);
+                        FxParticle last = _particles[_particles.Count - 1];
+                        last.Age = 0.18 + s * 0.14;
+                        last.Y += last.Vy * last.Age * 0.5;
+                    }
+                }
                 double interval = _particleMode == "snow" ? 0.42 : (_particleMode == "sakura" ? 0.58 : 0.46);
                 _ambientAccum += dt;
                 if (_ambientAccum >= interval && CountAmbientParticles() < 12)

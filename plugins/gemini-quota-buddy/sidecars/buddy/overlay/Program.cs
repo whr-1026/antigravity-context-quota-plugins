@@ -66,6 +66,7 @@ namespace GeminiQuotaBuddy
                 if (!string.IsNullOrEmpty(_demoAccessory)) _accessory = _demoAccessory;
                 if (!string.IsNullOrEmpty(_demoParticle)) _particleMode = _demoParticle;
                 _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
+                _popover.SyncLocalPrefs(_accessory, _particleMode, _nightSleepMode, _aiActivityFx, _scaleMode);
                 if (!string.IsNullOrEmpty(_demoState)) _buddy.SetDemoState(_demoState);
 
                 _buddy.Show();
@@ -124,7 +125,8 @@ namespace GeminiQuotaBuddy
 
         private static void WireEvents(Application app)
         {
-            _buddy.BuddyClicked += delegate { TogglePopover(); };
+            // Right-click on Hajimi opens/toggles the dual-pool quota & settings panel; left-click is pure interaction!
+            _buddy.QuotaPanelRequested += delegate { TogglePopover(); };
             _buddy.DragDeltaDip += delegate (double dx, double dy)
             {
                 _offsetX = Math.Max(-1400.0, Math.Min(1400.0, _offsetX + dx));
@@ -135,23 +137,16 @@ namespace GeminiQuotaBuddy
             {
                 PersistJson(string.Format("{{\"offsetX\":{0},\"offsetY\":{1}}}", (int)Math.Round(_offsetX), (int)Math.Round(_offsetY)));
             };
-            _buddy.ResetPositionRequested += delegate { ResetPosition(); };
-            _buddy.ToggleThemeRequested += delegate { ToggleTheme(); };
-            _buddy.RefreshRequested += delegate { PollAsync(true); };
-            _buddy.HideRequested += delegate { ToggleHidden(); };
-            _buddy.ScaleSelected += delegate (string sc) { SetScale(sc); };
-            _buddy.ParticleModeSelected += delegate (string pm) { SetParticleMode(pm); };
-            _buddy.AccessorySelected += delegate (string acc) { SetAccessory(acc); };
-            _buddy.NightSleepModeSelected += delegate (string ns) { SetNightSleepMode(ns); };
-            _buddy.AiActivityToggled += delegate (bool on) { SetAiActivityFx(on); };
 
             _popover.ToggleThemeRequested += delegate { ToggleTheme(); };
             _popover.RefreshRequested += delegate { PollAsync(true); };
             _popover.ResetPositionRequested += delegate { ResetPosition(); };
+            _popover.HideRequested += delegate { ToggleHidden(); };
             _popover.ScaleSelected += delegate (string sc) { SetScale(sc); };
             _popover.ParticleModeSelected += delegate (string pm) { SetParticleMode(pm); };
             _popover.AccessorySelected += delegate (string acc) { SetAccessory(acc); };
             _popover.NightSleepModeSelected += delegate (string ns) { SetNightSleepMode(ns); };
+            _popover.AiActivityToggled += delegate (bool on) { SetAiActivityFx(on); };
 
             _tray.TogglePopoverRequested += delegate
             {
@@ -179,55 +174,43 @@ namespace GeminiQuotaBuddy
             try { app.Shutdown(); } catch { }
         }
 
+        // All preference setters are 0ms synchronous-local + background fire-and-forget persist!
         private static void SetScale(string sc)
         {
             _scaleMode = (sc == "sm" || sc == "lg") ? sc : "md";
             _buddy.ApplyScale(_scaleMode);
+            _buddy.TriggerJellySquash(0.10, 0.08, -28.0);
             PositionWindows(_lastTarget);
-            PersistAndRefresh(string.Format("{{\"scale\":\"{0}\"}}", _scaleMode));
+            PersistJson(string.Format("{{\"scale\":\"{0}\"}}", _scaleMode));
         }
 
         private static void SetParticleMode(string pm)
         {
             _particleMode = (pm == "stardust" || pm == "sakura" || pm == "off") ? pm : "snow";
             _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-            string label = _particleMode == "snow" ? "已切换：细雪飘落 ❄"
-                : (_particleMode == "sakura" ? "已切换：樱花漫舞 🌸"
-                : (_particleMode == "stardust" ? "已切换：星尘四芒星 ✦" : "已关闭常驻粒子"));
-            _buddy.ShowSpeechBubble(label, 2000);
-            PersistAndRefresh(string.Format("{{\"particleMode\":\"{0}\"}}", _particleMode));
+            PersistJson(string.Format("{{\"particleMode\":\"{0}\"}}", _particleMode));
         }
 
         private static void SetAccessory(string acc)
         {
             _accessory = (acc == "crown" || acc == "ribbon" || acc == "glasses" || acc == "none") ? acc : "halo";
             _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-            string label = _accessory == "halo" ? "戴上星光光环啦 ✦"
-                : (_accessory == "crown" ? "戴上星辰小皇冠 ♛"
-                : (_accessory == "ribbon" ? "别上玫瑰蝴蝶结 🎀"
-                : (_accessory == "glasses" ? "酷酷星光墨镜就位 😎" : "恢复原版造型喵")));
-            _buddy.ShowSpeechBubble(label, 2100);
-            PersistAndRefresh(string.Format("{{\"accessory\":\"{0}\"}}", _accessory));
+            _buddy.TriggerJellySquash(0.08, 0.06, -24.0);
+            PersistJson(string.Format("{{\"accessory\":\"{0}\"}}", _accessory));
         }
 
         private static void SetNightSleepMode(string ns)
         {
             _nightSleepMode = (ns == "on" || ns == "off") ? ns : "auto";
             _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-            DateTime bj = DateTime.UtcNow.AddHours(8);
-            string label = _nightSleepMode == "on" ? "呼呼…进入困困待机 ☾"
-                : (_nightSleepMode == "off" ? "深夜困困模式已关闭"
-                : string.Format("自动深夜模式（北京时间 {0:HH:mm}）☾", bj));
-            _buddy.ShowSpeechBubble(label, 2300);
-            PersistAndRefresh(string.Format("{{\"nightSleepMode\":\"{0}\"}}", _nightSleepMode));
+            PersistJson(string.Format("{{\"nightSleepMode\":\"{0}\"}}", _nightSleepMode));
         }
 
         private static void SetAiActivityFx(bool on)
         {
             _aiActivityFx = on;
             _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
-            _buddy.ShowSpeechBubble(on ? "已开启 AI 干活联动 ✦" : "已关闭 AI 干活联动", 1900);
-            PersistAndRefresh(string.Format("{{\"aiActivityFx\":{0}}}", on ? "true" : "false"));
+            PersistJson(string.Format("{{\"aiActivityFx\":{0}}}", on ? "true" : "false"));
         }
 
         private static void ToggleTheme()
@@ -273,15 +256,8 @@ namespace GeminiQuotaBuddy
             if (_latestSnap != null)
             {
                 _popover.RenderSnapshot(_latestSnap);
-                if (_latestSnap.Quota != null && _latestSnap.Quota.Available && _latestSnap.Quota.FiveHour != null)
-                {
-                    double p5 = _latestSnap.Quota.FiveHour.RemainingPercent;
-                    string msg = p5 <= 25.0
-                        ? string.Format("5H 只剩 {0:0}% 啦喵⚡", Math.Round(p5))
-                        : string.Format("5H 剩 {0:0}% · 算力充足喵✦", Math.Round(p5));
-                    _buddy.ShowSpeechBubble(msg, 2400);
-                }
             }
+            _popover.SyncLocalPrefs(_accessory, _particleMode, _nightSleepMode, _aiActivityFx, _scaleMode);
             _popover.Show();
             _popover.UpdateLayout();
             PositionPopover();
@@ -292,16 +268,6 @@ namespace GeminiQuotaBuddy
         private static async void PersistJson(string json)
         {
             try { await _api.PostSettingsJsonAsync(json); } catch { }
-        }
-
-        private static async void PersistAndRefresh(string json)
-        {
-            try
-            {
-                await _api.PostSettingsJsonAsync(json);
-                PollAsync(false);
-            }
-            catch { }
         }
 
         private static void TickTrack()
@@ -364,7 +330,7 @@ namespace GeminiQuotaBuddy
 
             double buddyRight = _buddy.Left + BuddyWindow.PadLeftDip + _buddy.VisualWidthDip;
             double buddyTop = _buddy.Top + BuddyWindow.PadTopDip;
-            double popH = _popover.ActualHeight > 60 ? (_popover.ActualHeight - QuotaPopoverWindow.ShadowMarginDip * 2) : 440.0;
+            double popH = _popover.ActualHeight > 60 ? (_popover.ActualHeight - QuotaPopoverWindow.ShadowMarginDip * 2) : 480.0;
 
             double popVisualLeft = buddyRight - QuotaPopoverWindow.CardWidthDip;
             double popVisualTop = buddyTop - popH - 12.0;
@@ -418,6 +384,7 @@ namespace GeminiQuotaBuddy
                     _aiActivityFx = snap.Config.AiActivityFx;
 
                     _buddy.ApplyEffectsConfig(_particleMode, _accessory, _nightSleepMode, _aiActivityFx);
+                    _popover.SyncLocalPrefs(_accessory, _particleMode, _nightSleepMode, _aiActivityFx, _scaleMode);
 
                     string th = snap.Config.Theme == "light" ? "light" : "dark";
                     if (th != _themeMode)
@@ -442,7 +409,6 @@ namespace GeminiQuotaBuddy
                 else if (_popover.IsVisible)
                 {
                     _popover.RenderSnapshot(snap);
-                    PositionPopover();
                 }
             }
             catch { }

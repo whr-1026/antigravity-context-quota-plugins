@@ -12,10 +12,10 @@ An adorable animated chibi **Gemini Catgirl** desktop companion plugin for **Ant
 ### Features
 
 - **Minimal Standalone Default**: Only the animated transparent chibi Gemini Catgirl perches on the top-right edge of your chat composer — never blocks input text or steals keyboard focus.
-- **Click to Reveal Dual Official Model Pools**: Left-click the catgirl to pop up an upward-floating frosted glass quota panel showing **both** official model pools side-by-side (**Gemini Pool** & **Claude / GPT Pool**) with full `5H` + `7D` remaining progress bars, exact reset countdowns, and a switchable `5H / 7D` per-model local token breakdown.
-- **Rich 60 FPS Interactive Physics**:
-  - Jelly squash-and-stretch bounce on click, hover lean-in with rosy cheek blush, and picked-up velocity swing + bouncy landing when dragged.
-  - **Headpat / Double-Click Easter Egg**: Rub the cursor gently across her head (or double-click / right-click "Pat Head") for a joyful 360° spin-hop, pastel heart & star burst, and rotating cute quotes.
+- **Clean Separation of Controls**:
+  - **Hover**: Pure visual response (gentle tilt, rosy blush, glowing aura) — **zero tooltip/text clutter**.
+  - **Left-Click**: Pure interaction only — jelly squash-and-stretch bounce, headpat rub / double-click 360° love-burst Easter egg, and picked-up velocity swing when dragged.
+  - **Right-Click**: Pops up the upward-floating frosted glass panel showing **both** official model pools (**Gemini Pool** & **Claude / GPT Pool**) with complete `5H` + `7D` progress bars, zero-latency accessory/particle/sleep/size toggles, and a one-click **Temporarily Hide** button (restorable anytime from the tray icon).
 - **Quota-Reactive Expressions**:
   - `>50%`: Lavender-cyan starry aura & twin orbiting Gemini sparkles.
   - `25–50%`: Warm amber glow + animated glossy anime sweatdrop.
@@ -47,10 +47,10 @@ The character sprite `sidecars/buddy/overlay/assets/gemini-chibi.png` is adapted
 ### 核心特性
 
 - **默认纯单独模型（零干扰）**：平时只在输入框右上角边缘保留透明高清 Q 版 Gemini 猫娘本体，完全不遮挡输入文字、不抢占焦点。
-- **点击交互展开双模型池完整额度**：左键点击猫娘向上滑出毛玻璃配额面板，一屏看全 **Gemini 池**与 **Claude / GPT 池** 的完整 `5H` / `7D` 剩余进度条与重置倒计时，下方附可切换 `5H / 7D` 的本地各模型消耗明细。
-- **60 FPS 弹簧物理交互**：
-  - 点击 Q 弹果冻压扁回弹、鼠标悬停歪头与害羞腮红、按住拖拽时“被拎起”惯性晃悠 + 松手弹性落地。
-  - **摸头 / 双击彩蛋**：用鼠标在头顶轻轻左右抚摸（或双击 / 右键「摸摸头」），触发开心 360° 转圈蹦跳、粉色爱心星光爆发与随机萌系台词气泡。
+- **左右键彻底分工 · 悬停零文字遮挡**：
+  - **悬停**：仅呈现微歪头、害羞腮红与星光增强，**无任何白框提示文字遮挡**。
+  - **左键（纯互动）**：单击 Q 弹果冻蹦跳闪星、头顶左右抚摸/双击触发 360° 开心转圈与爱心爆发彩蛋、按住拖拽呈现“被拎起”惯性晃悠与弹性落地。
+  - **右键（查看额度与设置）**：弹出毛玻璃双模型池面板，一屏看全 **Gemini 池**与 **Claude / GPT 池** 的完整 `5H / 7D` 剩余进度条与重置倒计时，支持零延迟秒切饰品/粒子/北京时间深夜困困/AI 联动/体型，以及一键**暂时关闭显示猫娘**（右下角托盘图标可随时恢复）。
 - **实时 5H 额度状态联动**：
   - `>50%`：柔紫星光环绕 + 双四芒星轨道微闪。
   - `25–50%`：暖琥珀光晕 + 动态亮面汗滴。

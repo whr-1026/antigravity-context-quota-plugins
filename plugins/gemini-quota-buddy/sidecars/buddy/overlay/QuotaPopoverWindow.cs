@@ -9,18 +9,28 @@ using System.Windows.Shapes;
 
 namespace GeminiQuotaBuddy
 {
+    internal class ChipItem
+    {
+        public string Key;
+        public Border Box;
+        public TextBlock Label;
+        public bool Hovering;
+    }
+
     public class QuotaPopoverWindow : Window
     {
         public const double ShadowMarginDip = 10.0;
-        public const double CardWidthDip = 322.0;
+        public const double CardWidthDip = 326.0;
 
         public event Action ToggleThemeRequested;
         public event Action RefreshRequested;
         public event Action ResetPositionRequested;
+        public event Action HideRequested;
         public event Action<string> ScaleSelected;          // "sm" | "md" | "lg"
         public event Action<string> ParticleModeSelected;   // "snow" | "stardust" | "sakura" | "off"
         public event Action<string> AccessorySelected;      // "halo" | "crown" | "ribbon" | "glasses" | "none"
         public event Action<string> NightSleepModeSelected; // "auto" | "on" | "off"
+        public event Action<bool> AiActivityToggled;
 
         public bool IsPinned { get; private set; }
 
@@ -53,10 +63,23 @@ namespace GeminiQuotaBuddy
         private TextBlock _usageSummary;
         private StackPanel _modelsList;
 
-        private WrapPanel _accPanel;
-        private WrapPanel _partPanel;
-        private WrapPanel _sleepPanel;
-        private WrapPanel _scalePanel;
+        // Persistent chip groups (created ONCE — zero DOM rebuild flicker, 0ms instant switching!)
+        private readonly List<ChipItem> _accChips = new List<ChipItem>();
+        private readonly List<ChipItem> _partChips = new List<ChipItem>();
+        private readonly List<ChipItem> _sleepChips = new List<ChipItem>();
+        private readonly List<ChipItem> _aiChips = new List<ChipItem>();
+        private readonly List<ChipItem> _scaleChips = new List<ChipItem>();
+        private readonly List<TextBlock> _prefLabels = new List<TextBlock>();
+        private Border _btnHideBuddy;
+        private TextBlock _txtHideBuddy;
+        private TextBlock _footerHint;
+
+        private string _curAccessory = "halo";
+        private string _curParticle = "snow";
+        private string _curSleep = "auto";
+        private bool _curAiFx = true;
+        private string _curScale = "md";
+        private DateTime _localPrefGuardUntilUtc = DateTime.MinValue;
 
         private BuddySnapshotDto _lastSnap;
         private string _detailWindow = "5h";
@@ -114,7 +137,7 @@ namespace GeminiQuotaBuddy
 
             b.MouseEnter += delegate { b.Background = _palette.ButtonHoverBg; };
             b.MouseLeave += delegate { b.Background = (b == _btnPin && IsPinned) ? _palette.ActivePoolBg : Brushes.Transparent; };
-            b.MouseLeftButtonUp += delegate (object s, MouseButtonEventArgs e)
+            b.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
             {
                 if (onClick != null) onClick();
                 e.Handled = true;
@@ -130,7 +153,7 @@ namespace GeminiQuotaBuddy
             _cardBorder = new Border();
             _cardBorder.CornerRadius = new CornerRadius(15);
             _cardBorder.BorderThickness = new Thickness(1);
-            _cardBorder.Padding = new Thickness(12, 10, 12, 11);
+            _cardBorder.Padding = new Thickness(12, 10, 12, 10);
             _cardBorder.SnapsToDevicePixels = true;
 
             DropShadowEffect sh = new DropShadowEffect();
@@ -263,17 +286,105 @@ namespace GeminiQuotaBuddy
             _modelsCard.Child = mStack;
             main.Children.Add(_modelsCard);
 
-            // 4. Compact Buddy Look, Particles, Beijing Sleep & Size Controls
+            // 4. Zero-Latency Persistent Prefs Card (chips built ONCE, instant optimistic switching!)
             _prefsCard = new Border();
             _prefsCard.CornerRadius = new CornerRadius(11);
             _prefsCard.BorderThickness = new Thickness(1);
-            _prefsCard.Padding = new Thickness(10, 7, 10, 7);
+            _prefsCard.Padding = new Thickness(10, 8, 10, 8);
 
             StackPanel prefStack = new StackPanel();
-            prefStack.Children.Add(MakePrefRow("精美饰品", out _accPanel, false));
-            prefStack.Children.Add(MakePrefRow("氛围粒子", out _partPanel, true));
-            prefStack.Children.Add(MakePrefRow("深夜困困", out _sleepPanel, true));
-            prefStack.Children.Add(MakePrefRow("猫娘体型", out _scalePanel, true));
+            prefStack.Children.Add(BuildChipRow("精美饰品",
+                new string[] { "halo", "crown", "ribbon", "glasses", "none" },
+                new string[] { "光环", "皇冠", "蝴蝶结", "墨镜", "无" },
+                _accChips, false,
+                delegate (string v)
+                {
+                    _curAccessory = v;
+                    _localPrefGuardUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
+                    UpdateAllChipVisuals();
+                    if (AccessorySelected != null) AccessorySelected(v);
+                }));
+
+            prefStack.Children.Add(BuildChipRow("氛围粒子",
+                new string[] { "snow", "stardust", "sakura", "off" },
+                new string[] { "细雪", "星尘", "樱花", "关" },
+                _partChips, true,
+                delegate (string v)
+                {
+                    _curParticle = v;
+                    _localPrefGuardUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
+                    UpdateAllChipVisuals();
+                    if (ParticleModeSelected != null) ParticleModeSelected(v);
+                }));
+
+            prefStack.Children.Add(BuildChipRow("深夜困困",
+                new string[] { "auto", "on", "off" },
+                new string[] { "北京时间", "困困", "关" },
+                _sleepChips, true,
+                delegate (string v)
+                {
+                    _curSleep = v;
+                    _localPrefGuardUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
+                    UpdateAllChipVisuals();
+                    if (NightSleepModeSelected != null) NightSleepModeSelected(v);
+                }));
+
+            prefStack.Children.Add(BuildChipRow("AI 联动",
+                new string[] { "on", "off" },
+                new string[] { "开启", "关闭" },
+                _aiChips, true,
+                delegate (string v)
+                {
+                    bool on = (v == "on");
+                    _curAiFx = on;
+                    _localPrefGuardUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
+                    UpdateAllChipVisuals();
+                    if (AiActivityToggled != null) AiActivityToggled(on);
+                }));
+
+            prefStack.Children.Add(BuildChipRow("猫娘体型",
+                new string[] { "sm", "md", "lg" },
+                new string[] { "小", "中", "大" },
+                _scaleChips, true,
+                delegate (string v)
+                {
+                    _curScale = v;
+                    _localPrefGuardUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
+                    UpdateAllChipVisuals();
+                    if (ScaleSelected != null) ScaleSelected(v);
+                }));
+
+            // Dedicated "Temporarily Hide / Close Buddy" button right inside the panel
+            _btnHideBuddy = new Border();
+            _btnHideBuddy.CornerRadius = new CornerRadius(8);
+            _btnHideBuddy.BorderThickness = new Thickness(0.8);
+            _btnHideBuddy.Padding = new Thickness(8, 5, 8, 5);
+            _btnHideBuddy.Margin = new Thickness(0, 8, 0, 0);
+            _btnHideBuddy.Cursor = Cursors.Hand;
+            _txtHideBuddy = new TextBlock();
+            _txtHideBuddy.Text = "暂时关闭显示猫娘（右下角托盘图标可恢复）";
+            _txtHideBuddy.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
+            _txtHideBuddy.FontSize = 10.5;
+            _txtHideBuddy.HorizontalAlignment = HorizontalAlignment.Center;
+            _btnHideBuddy.Child = _txtHideBuddy;
+            _btnHideBuddy.MouseEnter += delegate { _btnHideBuddy.Background = _palette.ButtonHoverBg; };
+            _btnHideBuddy.MouseLeave += delegate { _btnHideBuddy.Background = _palette.ButtonBg; };
+            _btnHideBuddy.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
+            {
+                e.Handled = true;
+                IsPinned = false;
+                _btnPin.Background = Brushes.Transparent;
+                if (HideRequested != null) HideRequested();
+            };
+            prefStack.Children.Add(_btnHideBuddy);
+
+            _footerHint = new TextBlock();
+            _footerHint.Text = "左键：互动 / 摸头彩蛋 / 拖拽   ·   右键：开关本面板";
+            _footerHint.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
+            _footerHint.FontSize = 9.5;
+            _footerHint.HorizontalAlignment = HorizontalAlignment.Center;
+            _footerHint.Margin = new Thickness(0, 5, 0, 0);
+            prefStack.Children.Add(_footerHint);
 
             _prefsCard.Child = prefStack;
             main.Children.Add(_prefsCard);
@@ -283,22 +394,92 @@ namespace GeminiQuotaBuddy
             Content = root;
         }
 
-        private static DockPanel MakePrefRow(string label, out WrapPanel panelOut, bool topGap)
+        private DockPanel BuildChipRow(string label, string[] keys, string[] labels, List<ChipItem> store, bool topGap, Action<string> onPick)
         {
             DockPanel row = new DockPanel();
-            if (topGap) row.Margin = new Thickness(0, 5, 0, 0);
+            if (topGap) row.Margin = new Thickness(0, 5.5, 0, 0);
+
             TextBlock lbl = new TextBlock();
             lbl.Text = label;
             lbl.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
             lbl.FontSize = 10.5;
             lbl.VerticalAlignment = VerticalAlignment.Center;
-            lbl.Tag = "muted";
+            _prefLabels.Add(lbl);
             row.Children.Add(lbl);
-            panelOut = new WrapPanel();
-            panelOut.HorizontalAlignment = HorizontalAlignment.Right;
-            DockPanel.SetDock(panelOut, Dock.Right);
-            row.Children.Add(panelOut);
+
+            StackPanel wrap = new StackPanel();
+            wrap.Orientation = Orientation.Horizontal;
+            wrap.HorizontalAlignment = HorizontalAlignment.Right;
+            DockPanel.SetDock(wrap, Dock.Right);
+
+            for (int i = 0; i < keys.Length; i++)
+            {
+                string k = keys[i];
+                ChipItem item = new ChipItem();
+                item.Key = k;
+
+                Border c = new Border();
+                c.CornerRadius = new CornerRadius(6);
+                c.Padding = new Thickness(7.5, 2.2, 7.5, 2.2);
+                c.Margin = new Thickness(4, 0, 0, 0);
+                c.Cursor = Cursors.Hand;
+                c.BorderThickness = new Thickness(0.8);
+
+                TextBlock t = new TextBlock();
+                t.Text = labels[i];
+                t.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
+                t.FontSize = 10;
+                c.Child = t;
+
+                item.Box = c;
+                item.Label = t;
+                store.Add(item);
+
+                c.MouseEnter += delegate { item.Hovering = true; UpdateAllChipVisuals(); };
+                c.MouseLeave += delegate { item.Hovering = false; UpdateAllChipVisuals(); };
+                // Use MouseLeftButtonDown for 0ms snappy feel (no missed up-events!)
+                c.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
+                {
+                    e.Handled = true;
+                    if (onPick != null) onPick(k);
+                };
+
+                wrap.Children.Add(c);
+            }
+
+            row.Children.Add(wrap);
             return row;
+        }
+
+        private void UpdateChipGroup(List<ChipItem> list, string activeKey)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                ChipItem item = list[i];
+                bool sel = item.Key == activeKey;
+                item.Box.Background = sel ? _palette.ToggleActiveBg : (item.Hovering ? _palette.ButtonHoverBg : _palette.ButtonBg);
+                item.Box.BorderBrush = sel ? _palette.ToggleActiveBorder : Brushes.Transparent;
+                item.Label.Foreground = sel ? _palette.ToggleActiveText : _palette.TextSecondary;
+            }
+        }
+
+        private void UpdateAllChipVisuals()
+        {
+            UpdateChipGroup(_accChips, _curAccessory);
+            UpdateChipGroup(_partChips, _curParticle);
+            UpdateChipGroup(_sleepChips, _curSleep);
+            UpdateChipGroup(_aiChips, _curAiFx ? "on" : "off");
+            UpdateChipGroup(_scaleChips, _curScale);
+        }
+
+        public void SyncLocalPrefs(string accessory, string particle, string sleep, bool aiFx, string scale)
+        {
+            _curAccessory = accessory;
+            _curParticle = particle;
+            _curSleep = sleep;
+            _curAiFx = aiFx;
+            _curScale = scale;
+            UpdateAllChipVisuals();
         }
 
         private Border MakeSeg(string label, out TextBlock txt, Action onClick)
@@ -314,7 +495,7 @@ namespace GeminiQuotaBuddy
             txt.FontSize = 10;
             txt.VerticalAlignment = VerticalAlignment.Center;
             b.Child = txt;
-            b.MouseLeftButtonUp += delegate (object s, MouseButtonEventArgs e)
+            b.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
             {
                 if (onClick != null) onClick();
                 e.Handled = true;
@@ -361,22 +542,18 @@ namespace GeminiQuotaBuddy
             _segWrap.Background = palette.ToggleTrackBg;
             _usageSummary.Foreground = palette.TextSecondary;
 
-            // Update muted labels in prefs card
-            StackPanel ps = _prefsCard.Child as StackPanel;
-            if (ps != null)
+            for (int i = 0; i < _prefLabels.Count; i++)
             {
-                foreach (UIElement el in ps.Children)
-                {
-                    DockPanel dp = el as DockPanel;
-                    if (dp != null && dp.Children.Count > 0)
-                    {
-                        TextBlock tb = dp.Children[0] as TextBlock;
-                        if (tb != null) tb.Foreground = palette.TextMuted;
-                    }
-                }
+                _prefLabels[i].Foreground = palette.TextMuted;
             }
 
+            _btnHideBuddy.Background = palette.ButtonBg;
+            _btnHideBuddy.BorderBrush = palette.CardBorder;
+            _txtHideBuddy.Foreground = palette.TextSecondary;
+            _footerHint.Foreground = palette.TextMuted;
+
             UpdateSegVisual();
+            UpdateAllChipVisuals();
             if (_lastSnap != null) RenderSnapshot(_lastSnap);
         }
 
@@ -512,31 +689,16 @@ namespace GeminiQuotaBuddy
                 }
             }
 
-            // 3. Rebuild quick accessory, particle, Beijing sleep, and size chips
-            string curAcc = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.Accessory)) ? snap.Config.Accessory : "halo";
-            RebuildChips(_accPanel,
-                new string[] { "halo", "crown", "ribbon", "glasses", "none" },
-                new string[] { "光环", "皇冠", "蝴蝶结", "墨镜", "无" },
-                curAcc,
-                delegate (string val) { if (AccessorySelected != null) AccessorySelected(val); });
-
-            string curPart = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.ParticleMode)) ? snap.Config.ParticleMode : "snow";
-            RebuildChips(_partPanel,
-                new string[] { "snow", "stardust", "sakura", "off" },
-                new string[] { "细雪", "星尘", "樱花", "关" },
-                curPart,
-                delegate (string val) { if (ParticleModeSelected != null) ParticleModeSelected(val); });
-
-            string curSleep = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.NightSleepMode)) ? snap.Config.NightSleepMode : "auto";
-            RebuildChips(_sleepPanel,
-                new string[] { "auto", "on", "off" },
-                new string[] { "北京时间", "困困", "关" },
-                curSleep,
-                delegate (string val) { if (NightSleepModeSelected != null) NightSleepModeSelected(val); });
-
-            string curScale = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.Scale)) ? snap.Config.Scale : "md";
-            RebuildChips(_scalePanel, new string[] { "sm", "md", "lg" }, new string[] { "小", "中", "大" }, curScale,
-                delegate (string val) { if (ScaleSelected != null) ScaleSelected(val); });
+            // 3. Sync chip highlights only when not inside a fresh local click guard (zero flicker!)
+            if (snap.Config != null && DateTime.UtcNow >= _localPrefGuardUntilUtc)
+            {
+                _curAccessory = !string.IsNullOrEmpty(snap.Config.Accessory) ? snap.Config.Accessory : "halo";
+                _curParticle = !string.IsNullOrEmpty(snap.Config.ParticleMode) ? snap.Config.ParticleMode : "snow";
+                _curSleep = !string.IsNullOrEmpty(snap.Config.NightSleepMode) ? snap.Config.NightSleepMode : "auto";
+                _curAiFx = snap.Config.AiActivityFx;
+                _curScale = !string.IsNullOrEmpty(snap.Config.Scale) ? snap.Config.Scale : "md";
+                UpdateAllChipVisuals();
+            }
         }
 
         private StackPanel BuildPoolBarRow(string tag, QuotaBucketDto b, bool is7d, double fullW)
@@ -585,38 +747,6 @@ namespace GeminiQuotaBuddy
             track.Child = fill;
             sp.Children.Add(track);
             return sp;
-        }
-
-        private void RebuildChips(WrapPanel panel, string[] keys, string[] labels, string active, Action<string> onPick)
-        {
-            panel.Children.Clear();
-            for (int i = 0; i < keys.Length; i++)
-            {
-                string k = keys[i];
-                bool sel = k == active;
-                Border c = new Border();
-                c.CornerRadius = new CornerRadius(6);
-                c.Padding = new Thickness(7, 2, 7, 2);
-                c.Margin = new Thickness(4, 0, 0, 0);
-                c.Cursor = Cursors.Hand;
-                c.Background = sel ? _palette.ToggleActiveBg : _palette.ButtonBg;
-                c.BorderThickness = new Thickness(0.75);
-                c.BorderBrush = sel ? _palette.ToggleActiveBorder : Brushes.Transparent;
-
-                TextBlock t = new TextBlock();
-                t.Text = labels[i];
-                t.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
-                t.FontSize = 10;
-                t.Foreground = sel ? _palette.ToggleActiveText : _palette.TextSecondary;
-                c.Child = t;
-
-                c.MouseLeftButtonUp += delegate (object s, MouseButtonEventArgs e)
-                {
-                    if (onPick != null) onPick(k);
-                    e.Handled = true;
-                };
-                panel.Children.Add(c);
-            }
         }
     }
 }

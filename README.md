@@ -31,7 +31,7 @@ This repository provides **two independent, decoupled Windows plugins** for **Go
 | Plugin | Placement | Default Appearance | Core Features |
 | :--- | :--- | :--- | :--- |
 | **[Context & Usage HUD](plugins/context-usage-hud/)** (`context-usage-hud`) | Top title bar (left of `⋮`) | Compact translucent glass capsule (`Context % · Tokens \| Quota % [5H \| 7D]`) | Live exact context window occupancy, dual turn/session cache hit rate, 5-min prompt-cache warm countdown, learned compaction baseline, switchable `Auto / 256K / 200K` denominator, clickable `5H / 7D` quota toggle & glass dropdown popover |
-| **[Gemini Quota Buddy](plugins/gemini-quota-buddy/)** (`gemini-quota-buddy`) | Top-right ledge of chat composer | Standalone animated chibi **Gemini Catgirl** companion (clean, zero clutter) | **Quota-only** companion (no context clutter). Click the catgirl to pop up a glass panel showing **both** official model pools (**Gemini Pool** & **Claude / GPT Pool**) with full `5H` & `7D` remaining progress bars, reset countdowns, and per-model local token breakdown |
+| **[Gemini Quota Buddy](plugins/gemini-quota-buddy/)** (`gemini-quota-buddy`) | Top-right ledge of chat composer | Standalone animated chibi **Gemini Catgirl** companion (clean, zero hover text) | **Quota-only** companion (no context clutter). **Left-click** for pure interaction (jelly bounce, headpat spin, drag swing); **Right-click** to pop up the frosted glass panel showing **both** official model pools (**Gemini Pool** & **Claude / GPT Pool**) with full `5H` & `7D` progress bars, instant look/particle toggles & temporary hide |
 
 ### Highlights
 
@@ -110,7 +110,7 @@ Both plugins are automatically discovered and managed inside Antigravity's **Plu
 | 插件 | 界面位置 | 默认形态 | 核心能力 |
 | :--- | :--- | :--- | :--- |
 | **[Context & Usage HUD](plugins/context-usage-hud/)**（`context-usage-hud`） | 顶部标题栏 `⋮` 左侧 | 暗夜毛玻璃悬浮胶囊（`上下文% · Token \| 额度% [5H \| 7D]`） | 实时精确上下文窗口占比、本轮/累计加权双缓存命中率、5 分钟缓存保温倒计时、历史压缩线余量预测、一键切换 `自动 / 256K / 200K` 分母、秒切 `5H / 7D` 与下拉详情浮层 |
-| **[Gemini Quota Buddy](plugins/gemini-quota-buddy/)**（`gemini-quota-buddy`） | 聊天输入框右上角边缘 | **纯单独 Q 版 Gemini 猫娘**趴在输入框雪边（清爽无冗余） | **纯额度展示（不显示上下文）**。点击猫娘本体向上弹出毛玻璃面板，同时完整展示 **Gemini 池**与 **Claude / GPT 池** 的 `5H` / `7D` 剩余额度进度条、重置倒计时与各模型本地消耗明细 |
+| **[Gemini Quota Buddy](plugins/gemini-quota-buddy/)**（`gemini-quota-buddy`） | 聊天输入框右上角边缘 | **纯单独 Q 版 Gemini 猫娘**趴在输入框雪边（悬停零文字遮挡） | **纯额度展示（不显示上下文）**。**左键**纯互动（Q 弹蹦跳、摸头转圈彩蛋、拖拽拎起晃悠）；**右键**展开双模型池完整 `5H / 7D` 进度条与零延迟饰品/粒子设置面板（含一键暂时关闭显示） |
 
 ### 核心特性
 

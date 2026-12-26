@@ -25,6 +25,7 @@ $sources = @(
   (Join-Path $overlayDir 'Models.cs'),
   (Join-Path $overlayDir 'Theme.cs'),
   (Join-Path $overlayDir 'WindowTracker.cs'),
+  (Join-Path $overlayDir 'BuddyEffectsLayer.cs'),
   (Join-Path $overlayDir 'BuddyWindow.cs'),
   (Join-Path $overlayDir 'QuotaPopoverWindow.cs'),
   (Join-Path $overlayDir 'TrayManager.cs'),

@@ -17,7 +17,10 @@ namespace GeminiQuotaBuddy
         public event Action ToggleThemeRequested;
         public event Action RefreshRequested;
         public event Action ResetPositionRequested;
-        public event Action<string> ScaleSelected;     // "sm" | "md" | "lg"
+        public event Action<string> ScaleSelected;          // "sm" | "md" | "lg"
+        public event Action<string> ParticleModeSelected;   // "snow" | "stardust" | "sakura" | "off"
+        public event Action<string> AccessorySelected;      // "halo" | "crown" | "ribbon" | "glasses" | "none"
+        public event Action<string> NightSleepModeSelected; // "auto" | "on" | "off"
 
         public bool IsPinned { get; private set; }
 
@@ -50,6 +53,9 @@ namespace GeminiQuotaBuddy
         private TextBlock _usageSummary;
         private StackPanel _modelsList;
 
+        private WrapPanel _accPanel;
+        private WrapPanel _partPanel;
+        private WrapPanel _sleepPanel;
         private WrapPanel _scalePanel;
 
         private BuddySnapshotDto _lastSnap;
@@ -257,26 +263,17 @@ namespace GeminiQuotaBuddy
             _modelsCard.Child = mStack;
             main.Children.Add(_modelsCard);
 
-            // 4. Compact Buddy Size Control
+            // 4. Compact Buddy Look, Particles, Beijing Sleep & Size Controls
             _prefsCard = new Border();
             _prefsCard.CornerRadius = new CornerRadius(11);
             _prefsCard.BorderThickness = new Thickness(1);
             _prefsCard.Padding = new Thickness(10, 7, 10, 7);
 
             StackPanel prefStack = new StackPanel();
-            DockPanel row2 = new DockPanel();
-            TextBlock lbl2 = new TextBlock();
-            lbl2.Text = "猫娘体型";
-            lbl2.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
-            lbl2.FontSize = 10.5;
-            lbl2.VerticalAlignment = VerticalAlignment.Center;
-            lbl2.Tag = "muted";
-            row2.Children.Add(lbl2);
-            _scalePanel = new WrapPanel();
-            _scalePanel.HorizontalAlignment = HorizontalAlignment.Right;
-            DockPanel.SetDock(_scalePanel, Dock.Right);
-            row2.Children.Add(_scalePanel);
-            prefStack.Children.Add(row2);
+            prefStack.Children.Add(MakePrefRow("精美饰品", out _accPanel, false));
+            prefStack.Children.Add(MakePrefRow("氛围粒子", out _partPanel, true));
+            prefStack.Children.Add(MakePrefRow("深夜困困", out _sleepPanel, true));
+            prefStack.Children.Add(MakePrefRow("猫娘体型", out _scalePanel, true));
 
             _prefsCard.Child = prefStack;
             main.Children.Add(_prefsCard);
@@ -284,6 +281,24 @@ namespace GeminiQuotaBuddy
             _cardBorder.Child = main;
             root.Children.Add(_cardBorder);
             Content = root;
+        }
+
+        private static DockPanel MakePrefRow(string label, out WrapPanel panelOut, bool topGap)
+        {
+            DockPanel row = new DockPanel();
+            if (topGap) row.Margin = new Thickness(0, 5, 0, 0);
+            TextBlock lbl = new TextBlock();
+            lbl.Text = label;
+            lbl.FontFamily = new FontFamily("Microsoft YaHei UI, Segoe UI");
+            lbl.FontSize = 10.5;
+            lbl.VerticalAlignment = VerticalAlignment.Center;
+            lbl.Tag = "muted";
+            row.Children.Add(lbl);
+            panelOut = new WrapPanel();
+            panelOut.HorizontalAlignment = HorizontalAlignment.Right;
+            DockPanel.SetDock(panelOut, Dock.Right);
+            row.Children.Add(panelOut);
+            return row;
         }
 
         private Border MakeSeg(string label, out TextBlock txt, Action onClick)
@@ -497,7 +512,28 @@ namespace GeminiQuotaBuddy
                 }
             }
 
-            // 3. Rebuild quick size chips
+            // 3. Rebuild quick accessory, particle, Beijing sleep, and size chips
+            string curAcc = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.Accessory)) ? snap.Config.Accessory : "halo";
+            RebuildChips(_accPanel,
+                new string[] { "halo", "crown", "ribbon", "glasses", "none" },
+                new string[] { "光环", "皇冠", "蝴蝶结", "墨镜", "无" },
+                curAcc,
+                delegate (string val) { if (AccessorySelected != null) AccessorySelected(val); });
+
+            string curPart = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.ParticleMode)) ? snap.Config.ParticleMode : "snow";
+            RebuildChips(_partPanel,
+                new string[] { "snow", "stardust", "sakura", "off" },
+                new string[] { "细雪", "星尘", "樱花", "关" },
+                curPart,
+                delegate (string val) { if (ParticleModeSelected != null) ParticleModeSelected(val); });
+
+            string curSleep = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.NightSleepMode)) ? snap.Config.NightSleepMode : "auto";
+            RebuildChips(_sleepPanel,
+                new string[] { "auto", "on", "off" },
+                new string[] { "北京时间", "困困", "关" },
+                curSleep,
+                delegate (string val) { if (NightSleepModeSelected != null) NightSleepModeSelected(val); });
+
             string curScale = (snap.Config != null && !string.IsNullOrEmpty(snap.Config.Scale)) ? snap.Config.Scale : "md";
             RebuildChips(_scalePanel, new string[] { "sm", "md", "lg" }, new string[] { "小", "中", "大" }, curScale,
                 delegate (string val) { if (ScaleSelected != null) ScaleSelected(val); });

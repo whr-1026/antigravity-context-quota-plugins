@@ -9,6 +9,7 @@ namespace GeminiQuotaBuddy
     public class TrayManager : IDisposable
     {
         public event Action TogglePopoverRequested;
+        public event Action HeadpatRequested;
         public event Action ToggleThemeRequested;
         public event Action ResetPositionRequested;
         public event Action ToggleVisibilityRequested;
@@ -35,6 +36,10 @@ namespace GeminiQuotaBuddy
             ToolStripMenuItem mPop = new ToolStripMenuItem("展开 / 收起双池完整额度面板");
             mPop.Click += delegate { if (TogglePopoverRequested != null) TogglePopoverRequested(); };
             menu.Items.Add(mPop);
+
+            ToolStripMenuItem mPat = new ToolStripMenuItem("摸摸头 · 触发开心彩蛋 ♥");
+            mPat.Click += delegate { if (HeadpatRequested != null) HeadpatRequested(); };
+            menu.Items.Add(mPat);
 
             ToolStripMenuItem mTheme = new ToolStripMenuItem("切换面板深色 / 浅色玻璃");
             mTheme.Click += delegate { if (ToggleThemeRequested != null) ToggleThemeRequested(); };

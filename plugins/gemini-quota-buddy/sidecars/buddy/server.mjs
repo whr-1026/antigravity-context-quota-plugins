@@ -33,6 +33,7 @@ function buildSnapshot() {
     timestamp: Date.now(),
     config,
     quota,
+    activity: usage.activity,
     usage: {
       '5h': usage['5h'],
       '7d': usage['7d'],

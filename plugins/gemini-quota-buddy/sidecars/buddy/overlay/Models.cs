@@ -15,6 +15,10 @@ namespace GeminiQuotaBuddy
         [DataMember(Name = "theme")] public string Theme { get; set; }
         [DataMember(Name = "poolMode")] public string PoolMode { get; set; }
         [DataMember(Name = "scale")] public string Scale { get; set; }
+        [DataMember(Name = "particleMode")] public string ParticleMode { get; set; }
+        [DataMember(Name = "accessory")] public string Accessory { get; set; }
+        [DataMember(Name = "nightSleepMode")] public string NightSleepMode { get; set; }
+        [DataMember(Name = "aiActivityFx")] public bool AiActivityFx { get; set; }
         [DataMember(Name = "offsetX")] public int OffsetX { get; set; }
         [DataMember(Name = "offsetY")] public int OffsetY { get; set; }
         [DataMember(Name = "hidden")] public bool Hidden { get; set; }
@@ -88,11 +92,21 @@ namespace GeminiQuotaBuddy
     }
 
     [DataContract]
+    public class ActivityDto
+    {
+        [DataMember(Name = "state")] public string State { get; set; }
+        [DataMember(Name = "lastPlannerMs")] public long LastPlannerMs { get; set; }
+        [DataMember(Name = "lastUserInputMs")] public long LastUserInputMs { get; set; }
+        [DataMember(Name = "plannerCount")] public int PlannerCount { get; set; }
+    }
+
+    [DataContract]
     public class BuddySnapshotDto
     {
         [DataMember(Name = "timestamp")] public long Timestamp { get; set; }
         [DataMember(Name = "config")] public BuddyConfigDto Config { get; set; }
         [DataMember(Name = "quota")] public QuotaStateDto Quota { get; set; }
+        [DataMember(Name = "activity")] public ActivityDto Activity { get; set; }
         [DataMember(Name = "usage")] public UsageWindowsDto Usage { get; set; }
     }
 

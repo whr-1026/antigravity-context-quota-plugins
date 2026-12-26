@@ -1,6 +1,6 @@
 /**
- * Lightweight 5H / 7D model-usage ledger (quota & token consumption only; no context window UI).
- * Also detects the latest active model so Auto pool selection picks Gemini vs Claude automatically.
+ * Lightweight 5H / 7D model-usage ledger & AI activity detector
+ * (quota & token consumption + working/idle animation pulse only; NO context window UI).
  */
 import { closeSync, existsSync, fstatSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -62,7 +62,12 @@ export class UsageLedger {
     try {
       entries = readdirSync(this.brainDir, { withFileTypes: true });
     } catch {
-      return { latestModel: '', '5h': this._empty(config.budget5hTokens), '7d': this._empty(config.budget7dTokens) };
+      return {
+        latestModel: '',
+        activity: { state: 'idle', lastPlannerMs: 0, lastUserInputMs: 0, plannerCount: 0 },
+        '5h': this._empty(config.budget5hTokens),
+        '7d': this._empty(config.budget7dTokens),
+      };
     }
 
     const seen = new Set();
@@ -82,16 +87,36 @@ export class UsageLedger {
     const now = Date.now();
     let latestTs = 0;
     let latestModel = '';
+    let latestPlannerMs = 0;
+    let latestUserInputMs = 0;
+    let latestFileTouchMs = 0;
+    let plannerCount = 0;
+
     const records = [...this.cache.values()];
     for (const r of records) {
+      plannerCount += r.events.length;
       if (r.lastTs > latestTs && r.lastModel) {
         latestTs = r.lastTs;
         latestModel = r.lastModel;
       }
+      if (r.lastPlannerMs > latestPlannerMs) latestPlannerMs = r.lastPlannerMs;
+      if (r.lastUserInputMs > latestUserInputMs) latestUserInputMs = r.lastUserInputMs;
+      if (r.mtimeMs > latestFileTouchMs) latestFileTouchMs = r.mtimeMs;
     }
+
+    // Determine lightweight AI working pulse without inspecting/exposing any chat content
+    const waitingForReply = latestUserInputMs > latestPlannerMs && (now - latestUserInputMs) < 90000;
+    const recentStreamPulse = (now - latestFileTouchMs) < 9000 || (now - latestPlannerMs) < 8000;
+    const aiState = (waitingForReply || recentStreamPulse) ? 'working' : 'idle';
 
     return {
       latestModel,
+      activity: {
+        state: aiState,
+        lastPlannerMs: latestPlannerMs,
+        lastUserInputMs: latestUserInputMs,
+        plannerCount,
+      },
       '5h': this._agg(records, now - FIVE_HOURS_MS, config.budget5hTokens),
       '7d': this._agg(records, now - SEVEN_DAYS_MS, config.budget7dTokens),
     };
@@ -116,7 +141,10 @@ export class UsageLedger {
     const same = rec && rec.ino === st.ino && st.size >= rec.readOffset;
     if (same && rec.size === st.size && rec.mtimeMs === st.mtimeMs) return;
     if (!same) {
-      rec = { id, ino: 0, size: 0, mtimeMs: 0, readOffset: 0, remainder: '', lastTs: 0, lastModel: '', events: [] };
+      rec = {
+        id, ino: 0, size: 0, mtimeMs: 0, readOffset: 0, remainder: '',
+        lastTs: 0, lastPlannerMs: 0, lastUserInputMs: 0, lastModel: '', events: [],
+      };
       this.cache.set(id, rec);
     }
 
@@ -125,7 +153,10 @@ export class UsageLedger {
       fd = openSync(path, 'r');
       const fst = fstatSync(fd);
       if (fst.size < rec.readOffset) {
-        rec = { id, ino: 0, size: 0, mtimeMs: 0, readOffset: 0, remainder: '', lastTs: 0, lastModel: '', events: [] };
+        rec = {
+          id, ino: 0, size: 0, mtimeMs: 0, readOffset: 0, remainder: '',
+          lastTs: 0, lastPlannerMs: 0, lastUserInputMs: 0, lastModel: '', events: [],
+        };
         this.cache.set(id, rec);
       }
       const toRead = fst.size - rec.readOffset;
@@ -140,16 +171,23 @@ export class UsageLedger {
           const lines = (leftover + buf.toString('utf-8', 0, n)).split('\n');
           leftover = lines.pop() ?? '';
           for (const raw of lines) {
-            if (!raw.includes('"PLANNER_RESPONSE"')) continue;
+            const isPlanner = raw.includes('"PLANNER_RESPONSE"');
+            const isUser = !isPlanner && raw.includes('"USER_INPUT"');
+            if (!isPlanner && !isUser) continue;
             try {
               const o = JSON.parse(raw);
+              const ts = Date.parse(o.created_at || '') || fst.mtimeMs;
+              if (o.type === 'USER_INPUT') {
+                if (ts > rec.lastUserInputMs) rec.lastUserInputMs = ts;
+                continue;
+              }
               if (o.type !== 'PLANNER_RESPONSE') continue;
               const input = Math.max(0, Number(o.input_tokens) || 0);
               const cacheRead = Math.max(0, Number(o.cache_read_tokens) || 0);
               const cw = Math.max(0, Number(o.cache_creation_tokens ?? o.cache_creation_input_tokens ?? 0) || 0);
               const output = Math.max(0, Number(o.output_tokens) || 0);
-              const ts = Date.parse(o.created_at || '') || fst.mtimeMs;
               const model = typeof o.model === 'string' ? o.model : '';
+              if (ts > rec.lastPlannerMs) rec.lastPlannerMs = ts;
               if (model && ts >= rec.lastTs) {
                 rec.lastTs = ts;
                 rec.lastModel = model;

@@ -9,6 +9,10 @@ export const DEFAULT_CONFIG = {
   theme: 'dark',              // 'dark' | 'light'
   poolMode: 'auto',           // 'auto' | 'gemini' | 'third_party'
   scale: 'md',                // 'sm' | 'md' | 'lg'
+  particleMode: 'snow',       // 'snow' | 'stardust' | 'sakura' | 'off'
+  accessory: 'halo',          // 'halo' | 'crown' | 'ribbon' | 'glasses' | 'none'
+  nightSleepMode: 'auto',     // 'auto' (Beijing UTC+8 23:30-06:00) | 'on' | 'off'
+  aiActivityFx: true,         // react to AI working / finished state
   offsetX: 0,                 // horizontal drag offset in DIPs
   offsetY: 0,                 // vertical drag offset in DIPs
   hidden: false,
@@ -73,6 +77,14 @@ export class ConfigStore {
     out.theme = raw.theme === 'light' ? 'light' : 'dark';
     out.poolMode = (raw.poolMode === 'gemini' || raw.poolMode === 'third_party') ? raw.poolMode : 'auto';
     out.scale = (raw.scale === 'sm' || raw.scale === 'lg') ? raw.scale : 'md';
+    out.particleMode = (raw.particleMode === 'stardust' || raw.particleMode === 'sakura' || raw.particleMode === 'off')
+      ? raw.particleMode
+      : 'snow';
+    out.accessory = (raw.accessory === 'crown' || raw.accessory === 'ribbon' || raw.accessory === 'glasses' || raw.accessory === 'none')
+      ? raw.accessory
+      : 'halo';
+    out.nightSleepMode = (raw.nightSleepMode === 'on' || raw.nightSleepMode === 'off') ? raw.nightSleepMode : 'auto';
+    out.aiActivityFx = raw.aiActivityFx !== false;
     const ox = Number(raw.offsetX);
     out.offsetX = Number.isFinite(ox) ? Math.max(-1600, Math.min(1600, Math.round(ox))) : 0;
     const oy = Number(raw.offsetY);
